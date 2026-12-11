@@ -14,6 +14,7 @@ lectr: a CLI that turns DRM-free EPUB/PDF/MOBI/AZW3/TXT/Markdown books into chap
 lectr/
 ├── docs/specs/      # binding designs; newer doc amends older on conflict
 ├── docs/plans/      # executable checkbox-task plans (exact code, gates)
+├── docs/adr/        # architecture decision records (ADR-NNN-slug.md)
 ├── .claude/skills/  # story + wave: the v1 agent implementation workflow
 ├── .github/         # workflows (ci.yml), rulesets JSON, dependabot, issue/PR templates
 ├── SUMMARY.md       # rationale log, newest first; prepend entry before every commit
