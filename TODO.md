@@ -1,5 +1,32 @@
 # TODO
 
+## [2026-12-10] Feature: rewire the story and wave skills to one branch and one PR per story
+
+**Objective:**
+The `/story` and `/wave` skills, and the docs around them, still describe the retired umbrella
+branch `feature/lectr-v1` with one draft PR. Every story is now its own short-lived branch from
+`develop` with its own small PR into `develop` (wave 1 merged that way as PR #37).
+
+**Approach:**
+Commit 1 rewrites the two skills: branch name `feature/<short-kebab-description>`, PR with
+`--base develop`, ask before the push and before the PR, issues closed by hand after merge,
+parallel stories on separate branches, keep both entries on `SUMMARY.md` and `TODO.md` conflicts,
+and never rename or retarget a branch that has an open PR. Commit 2 fixes the live statements in
+CLAUDE.md, AGENTS.md, CONTRIBUTING.md and the v1 plan (Global Constraints, Task 1 Step 1, Task 1b
+Step 4, Task 16 Step 8). Dated history (SUMMARY.md entries, plan changelog tables) stays as
+written. The old sentences in issues #14 to #32 are proposed to the maintainer as a batch edit;
+no issue is changed here.
+
+**Tests:**
+Docs only: the four gates stay green, and `grep -rn "feature/lectr-v1"` lists only dated history.
+
+**Risks & Tradeoffs:**
+Until the issue bodies are edited they still name `feature/lectr-v1`; the story skill says its own
+branch rule wins. Asking before every push means a `/wave` subagent stops after its last local
+commit and the maintainer re-runs `/story <N>` to push; that is slower but keeps pushes approved.
+A wave of parallel PRs still conflicts on `SUMMARY.md` after the first merge; merging one at a
+time and keeping both entries is the accepted cost.
+
 ## [2026-12-10] Feature: require `ci-gate` on the branch ruleset (issue #40)
 
 **Objective:**
@@ -22,6 +49,7 @@ PR with a red job shows `ci-gate` as required and cannot merge.
 The PUT changes live branch protection, so it needs explicit maintainer approval. The check must
 exist on the PR head, so open PRs that lack `ci.yml` must be rebased first. `ci-gate` is only as
 strict as its `needs:` list.
+
 
 ## [2026-12-10] Feature: split the supply-chain check (ADR-007, issue #39)
 

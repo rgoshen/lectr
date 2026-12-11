@@ -34,6 +34,21 @@ A failing scheduled run has no pull request to show red, so an issue is the smal
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 1b and 16)
 - Issue: GH-39
 
+## [2026-12-10 20:00] Commit Summary
+
+**Change Type:** Docs
+**Scope:** Claude Code project skills (`/story`, `/wave`)
+
+**Summary:**
+Rewired both skills from the retired umbrella branch `feature/lectr-v1` to one branch and one PR per story. `/story`: the branch is `feature/<short-kebab-description>` cut from the latest `origin/develop` (one per story or per tightly coupled pair), the PR is opened with `--base develop` and kept small, the agent asks before the push and before the PR, the Direct mode for Tasks 1 and 1b and the "CI has not reached the umbrella branch" caveat are removed, `ci-gate` joins the checks to wait for, the issue is closed by hand after the merge, and a branch with an open PR is never renamed or retargeted. `/wave`: stories of one Wave run in parallel on separate branches from the same `develop`, `SUMMARY.md` and `TODO.md` conflicts keep both entries newest first, and the maintainer closes each issue after its merge.
+
+**Rationale:**
+The umbrella branch no longer exists; wave 1 merged as PR #37 from `feature/v1-wave-1-scaffold-and-ci` straight into `develop`. Renaming the head branch of an open PR closes that PR and it cannot be reopened, so both skills now forbid renaming or retargeting. The story skill states that it owns the branch rule and tells the agent to ignore the old "How to work it" sentence in any issue body that still names `feature/lectr-v1`, because the issue bodies are edited separately by the maintainer. Alternatives considered: keeping a Direct mode for the unfinished part of Task 1b (rejected, its remaining Step 6 is a maintainer-approved chore PR that needs no special mode) and merging `develop` into the branch instead of rebasing (rejected to keep the existing rebase and `--force-with-lease` flow; open question for the maintainer).
+
+**References:**
+- TODO.md: rewire the story and wave skills to one branch and one PR per story
+- Skills: .claude/skills/story/SKILL.md, .claude/skills/wave/SKILL.md
+
 ## [2026-12-10 19:59] Commit Summary
 
 **Change Type:** Fix
