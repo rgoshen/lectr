@@ -1,5 +1,28 @@
 # TODO
 
+## [2026-12-10] Feature: require `ci-gate` on the branch ruleset (issue #40)
+
+**Objective:**
+Give `develop` and `main` a CI merge gate. The live ruleset `protect-main-develop` has no required
+status check since the rule was reverted from PR #37; `ci.yml` and `ci-gate` are now on `develop`.
+
+**Approach:**
+Step 1 (this change): add one `required_status_checks` rule (context `ci-gate`, integration 15368,
+non-strict) to `.github/rulesets/branches.json`, pinning no server-filled defaults. Step 2 (after
+maintainer approval): PUT the file to ruleset 24401053 and re-read it to confirm the live rules
+equal the file. Step 3 (follow-up docs change): update the lines that say the check is "not yet
+required" (AGENTS.md, CONTRIBUTING.md, DevOps spec section 4.2, v1 plan Task 1b and the guardrails
+plan copy of `branches.json`). Keep `ci-gate`'s `needs:` and the ruleset aligned with ADR-007.
+
+**Tests:**
+The JSON parses. After the PUT, `gh api` shows `required_status_checks` with only `ci-gate`. A test
+PR with a red job shows `ci-gate` as required and cannot merge.
+
+**Risks & Tradeoffs:**
+The PUT changes live branch protection, so it needs explicit maintainer approval. The check must
+exist on the PR head, so open PRs that lack `ci.yml` must be rebased first. `ci-gate` is only as
+strict as its `needs:` list.
+
 ## [2026-12-10] Feature: split the supply-chain check (ADR-007, issue #39)
 
 **Objective:**
