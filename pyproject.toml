@@ -38,6 +38,12 @@ dev = [
     "mypy==2.4.1",
     "types-PyYAML==6.0.12.20261030",
 ]
+# Not a default group, so `uv sync` and the four test runners never install it. ci.yml runs these
+# with `uv run --only-group ci`, which hash-pins them in uv.lock and lets Dependabot bump them.
+ci = [
+    "pip-audit==2.10.1",
+    "zizmor==1.33.1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

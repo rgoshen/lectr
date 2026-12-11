@@ -1,5 +1,38 @@
 # TODO
 
+## [2026-12-10] Feature: hash-pin `pip-audit` and `zizmor` through a `ci` dependency group (issue #38)
+
+**Objective:**
+`ci.yml` installs `pip-audit` and `zizmor` with `uvx <tool>==<version>` inside `run:` scripts.
+Dependabot cannot see those pins, so they go stale, and the tools arrive without hash
+verification inside the jobs that verify the supply chain (PR #37 review thread T6).
+
+**Approach:**
+1. Red: `uv run --only-group ci pip-audit --version` fails because the group does not exist.
+2. Add `ci = ["pip-audit==<latest>", "zizmor==<latest>"]` to `[dependency-groups]` and re-lock.
+   Gate: no existing package in `uv.lock` may change version, and all four
+   `required-environments` must resolve; otherwise stop and ask the maintainer.
+3. `advisories` runs `uv run --locked --only-group ci pip-audit ...`; `supply-chain` runs
+   `uv run --locked --only-group ci zizmor ...` as its first step, so the later
+   `uv sync --locked --no-dev` rebuilds `.venv` exactly and `pip-licenses` still audits runtime
+   dependencies only.
+4. `pip-licenses` stays on `uvx` (as the issue scopes it) and gets its own follow-up issue.
+5. Sync the live statements: plan (Global Constraints, Task 1 `pyproject.toml`, Task 1b `ci.yml`),
+   spec section 2 rule 5 and section 4.2, AGENTS.md.
+
+**Tests:**
+No Python behaviour changes, so verification is the CI commands themselves: step 1 red then green
+locally, `zizmor` and `pip-audit` run from the group on the local machine, `uv sync --locked`,
+`uv export --no-dev` and the four gates unchanged, and the PR's `ci-gate` green. The Dependabot
+bump (issue acceptance criterion) can only be observed on the next monthly run.
+
+**Risks & Tradeoffs:**
+All groups resolve together in one universal lock, so the `ci` tools' transitive dependencies could
+pin shared packages (`platformdirs`, `packaging`, `requests`) for the runtime too; the step 2 gate
+catches that. `uv.lock` grows by the `ci` tools' dependencies on four platforms. `pip-licenses`
+stays an unhashed `uvx` pin until the follow-up. The issue's "supply-chain passes on all four
+runners" is stale: ADR-007 left `supply-chain` on `ubuntu-latest` only.
+
 ## [2026-12-10] Feature: rewire the story and wave skills to one branch and one PR per story
 
 **Objective:**

@@ -1,5 +1,38 @@
 # Summary
 
+## [2026-12-10 20:37] Commit Summary
+
+**Change Type:** Docs
+**Scope:** v1 plan (Global Constraints, Task 1 `pyproject.toml` block, Task 1b `ci.yml` block and local commands, Task 16 Step 4), DevOps spec section 2 rule 5 and section 4.2
+
+**Summary:**
+Synced the plan and spec with the `ci` dependency group: the exact CI tool pins in Global Constraints, the group in the Task 1 `pyproject.toml` block, the `uv run --locked --only-group ci` commands and the lint-first step order in the Task 1b `ci.yml` block, and the same commands in the Task 1b local run and the Task 16 workflow validation. Spec rule 5 no longer says all tools run through `uvx`.
+
+**Rationale:**
+The plan's `ci.yml` and `pyproject.toml` blocks are code that an executor copies, so they have to match the live files exactly; a script confirmed both blocks are byte-identical to the files from the previous commit. ADR-007's follow-up bullet for this work and the dated changelog tables are history and stay as written.
+
+**References:**
+- TODO.md: hash-pin `pip-audit` and `zizmor` through a `ci` dependency group (issue #38)
+- Issue: GH-38
+
+## [2026-12-10 20:34] Commit Summary
+
+**Change Type:** Fix
+**Scope:** CI (`pyproject.toml`, `uv.lock`, `.github/workflows/ci.yml`), TODO.md
+
+**Summary:**
+Added a non-default `ci` dependency group (`pip-audit==2.10.1`, `zizmor==1.33.1`) and changed the `advisories` and `supply-chain` jobs to run both tools with `uv run --locked --only-group ci`. `zizmor` moved from 1.31.1 to 1.33.1, the latest release; both versions report no findings on the workflows. The lint step now runs before the license step. `uv.lock` gains 26 packages and no existing package changes version. `pip-licenses` stays on `uvx`.
+
+**Rationale:**
+The `uvx <tool>==<version>` pins sat inside `run:` strings, so Dependabot could not see them and nothing verified their hashes; `zizmor` had already fallen two minor releases behind. A group in `uv.lock` fixes both, and the existing `uv` Dependabot entry bumps it with no config change. The lint step goes first because it installs the `ci` group into `.venv`, and the exact `uv sync --locked --no-dev` in the license step then rebuilds `.venv` from runtime dependencies alone, so `pip-licenses` cannot audit the lint tool whatever order the steps are later put in. Alternatives rejected: a second requirements file read by Dependabot's `pip` ecosystem (more moving parts and a second lock), and moving `pip-licenses` into the group too (it would audit itself unless given a separate project environment, which the issue scopes out; its latest release is now 6.0.1 against the pinned 5.5.5, a major bump that may change the allow-list strings, so it needs its own follow-up).
+
+**Bug Fix Context:**
+Root cause (PR #37, review thread T6): tool pins lived in workflow scripts instead of the lockfile. Checked before this commit: `uv export` output for the runtime set and for the dev set is byte-identical to `develop`, so the group reaches neither the four test runners nor the future `requirements.lock`; both CI jobs were run from a clean `.venv` and passed. The Dependabot bump (issue acceptance criterion) can only be observed on the next monthly run.
+
+**References:**
+- TODO.md: hash-pin `pip-audit` and `zizmor` through a `ci` dependency group (issue #38)
+- Issue: GH-38
+
 ## [2026-12-10 20:22] Commit Summary
 
 **Change Type:** Docs
