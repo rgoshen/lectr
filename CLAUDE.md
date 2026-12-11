@@ -15,7 +15,7 @@ Implementation is under way: the Task 1 scaffold and Task 1b CI have landed, and
   unsupported because onnxruntime 1.30 has no Intel Mac wheels). Every component is pinned to its latest release; do not add older fallbacks.
 - `docs/plans/2026-09-26-lectr-v1.md` — 16 TDD tasks with exact code, pinned deps,
   and verified ffmpeg arguments. Its "Global Constraints" section is binding. Execute it
-  task-by-task on `feature/lectr-v1`; if a gate fails, fix the smallest thing and note it in
+  task-by-task, each story on its own `feature/<short-kebab-description>` branch from `develop` with its own small PR into `develop`; if a gate fails, fix the smallest thing and note it in
   `SUMMARY.md` rather than redesigning.
 
 ## Commands
@@ -82,6 +82,7 @@ read_book(path) -> Book(title, author, cover, chapters) -> pipeline: one WAV per
 GitFlow with tagged releases: `feature/*` and `bugfix/*` branch from `develop` and merge back
 through a PR; only `release/*` and `hotfix/*` merge into `main` (then tag and merge back to
 `develop`). The GitHub default branch is `main`, so pass `--base develop` to `gh pr create`.
+Never rename or retarget a branch that has an open PR: renaming the head branch closes the PR and it cannot be reopened.
 Merge PRs with a merge commit, not squash or rebase — plan steps check ancestry with
 `git merge-base --is-ancestor`.
 

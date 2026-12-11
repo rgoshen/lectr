@@ -34,6 +34,22 @@ A failing scheduled run has no pull request to show red, so an issue is the smal
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 1b and 16)
 - Issue: GH-39
 
+## [2026-12-10 20:01] Commit Summary
+
+**Change Type:** Docs
+**Scope:** CLAUDE.md, AGENTS.md, CONTRIBUTING.md, v1 plan (Global Constraints, Task 1 Step 1, Task 1b Step 4, Task 16 Step 8)
+
+**Summary:**
+Replaced the live references to the retired `feature/lectr-v1` umbrella branch. CLAUDE.md and AGENTS.md now say each story is its own `feature/<short-kebab-description>` branch from `develop` with its own small PR into `develop`, that `SUMMARY.md` and `TODO.md` conflicts keep both entries, that story issues are closed by hand after the merge, and that a branch with an open PR is never renamed or retargeted. CONTRIBUTING.md gained the same last rule and the closing-keyword note. Plan: the Git line in Global Constraints and the push-after-commit line (push once the maintainer approves); Task 1 Step 1 now creates `feature/v1-wave-1-scaffold-and-ci`, the branch PR #37 used; Task 1b Step 4 opens a normal PR into `develop` instead of a draft umbrella PR; Task 16 Step 8 no longer says to mark a draft PR ready.
+
+**Rationale:**
+The umbrella model was replaced by one short-lived branch and one PR per story, and a rerun of the plan would otherwise recreate the dead branch. Left alone on purpose, because they are dated records: the earlier `SUMMARY.md` entries that name `feature/lectr-v1`, the plan's Revision changelog tables, and the AGENTS.md header line `Branch: feature/v1-wave-1-scaffold-and-ci` (the branch the document was last checked against). The design specs never named the umbrella branch and are unchanged.
+
+**References:**
+- TODO.md: rewire the story and wave skills to one branch and one PR per story
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Global Constraints, Tasks 1, 1b, 16)
+
+
 ## [2026-12-10 20:00] Commit Summary
 
 **Change Type:** Docs
