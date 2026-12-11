@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-10 19:59] Commit Summary
+
+**Change Type:** Fix
+**Scope:** repository settings (`.github/rulesets/branches.json`)
+
+**Summary:**
+Added one `required_status_checks` rule to `.github/rulesets/branches.json` with the single context `ci-gate` (integration 15368, the GitHub Actions app) and `strict_required_status_checks_policy: false`. No server-filled defaults are pinned and no other key changed. The live ruleset `protect-main-develop` is not changed by this commit: the maintainer must approve and run the `gh api` PUT afterwards.
+
+**Rationale:**
+The live ruleset has only `pull_request`, `non_fast_forward` and `deletion`, so `develop` and `main` have no CI merge gate. `ci.yml` and its `ci-gate` job are now on `develop`, which is the precondition in plan Task 1b Step 6. Requiring the one aggregate job, not the matrix-derived names, keeps the rule valid when a runner label or job name changes. Alternatives: requiring `test` and `supply-chain` directly (breaks silently on renames, and conflicts with the ADR-007 split). Docs that still say the check is "not yet required" are left for the change that follows the PUT, so they never claim a state the live ruleset lacks.
+
+**Bug Fix Context (if applicable):**
+Root cause: the required-checks rule was reverted from the live ruleset (PR #37, thread T1) because it was applied before `ci.yml` existed on `develop`. Fix: add it back to the file now that the workflow is present, then re-apply with a PUT after approval.
+
+**References:**
+- TODO.md: require `ci-gate` on the branch ruleset (issue #40)
+- Plan: docs/plans/2026-09-26-lectr-v1.md Task 1b Step 6
+- Issue: GH-40
+
 ## [2026-12-10 19:57] Commit Summary
 
 **Change Type:** Docs
