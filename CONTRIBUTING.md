@@ -50,6 +50,8 @@ Maintain a respectful, constructive attitude in issues, reviews, and discussions
 ### 5. Pull requests
 
 - Target `develop`, and keep PRs small and self-contained.
+- Do not rename or retarget a branch that has an open PR: renaming the head branch closes the PR and it cannot be reopened.
+- GitHub ignores closing keywords on PRs that do not target the default branch `main`, so the maintainer closes the linked issue by hand after merging.
 - Run all checks locally first (see below); CI runs them on Linux (x86_64 and aarch64), macOS, and Windows.
 - Describe the change, rationale, and risks, and link related issues and ADRs.
 - Pull requests from contributors are reviewed by the maintainer before merging. GitHub

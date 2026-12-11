@@ -29,7 +29,7 @@ lectr/
 | DevOps design (CI, release, versioning) | `docs/specs/2026-10-02-devops-design.md` | Amends v1 plan Tasks 15/16; wins on conflict |
 | v1 implementation plan | `docs/plans/2026-09-26-lectr-v1.md` | 16 TDD tasks with exact code; Global Constraints are binding |
 | Repo guardrails plan | `docs/plans/2026-10-02-repo-guardrails.md` | Rulesets + hygiene files; executed via PR #6 |
-| Implement one v1 story | `.claude/skills/story/SKILL.md` | One GitHub Project 5 issue → green PR into `feature/lectr-v1` |
+| Implement one v1 story | `.claude/skills/story/SKILL.md` | One GitHub Project 5 issue → green PR into `develop` |
 | Run parallel stories | `.claude/skills/wave/SKILL.md` | One subagent per ready story; merge PRs one at a time |
 | Why any change was made | `SUMMARY.md` | Rationale log; the commit discipline lives here |
 | Apply / re-apply repo settings | `CONTRIBUTING.md` "Repository settings" | `gh api` ruleset commands; maintainer approval required |
@@ -72,7 +72,7 @@ Stage flow: `readers/` → `Book(...)` → `pipeline.py`+`tts.py` (one WAV per c
 
 ## UNIQUE STYLES
 
-- Plans are executed task-by-task via `/story <issue>` (one story → green PR) or `/wave <n>` (parallel Sonnet subagents, one per ready story). Story worktrees live under `lectr-worktrees/` next to the main checkout, branched from `origin/feature/lectr-v1`.
+- Plans are executed task-by-task via `/story <issue>` (one story → green PR) or `/wave <n>` (parallel Sonnet subagents, one per ready story). Story worktrees live under `lectr-worktrees/` next to the main checkout, branched from `origin/develop`, one `feature/<short-kebab-description>` branch and one small PR per story. Never rename or retarget a branch that has an open PR (renaming closes it and it cannot be reopened).
 - Gate fails mid-plan: fix the smallest thing and note it in `SUMMARY.md` — never redesign.
 - Branch/tag rules live in `.github/rulesets/*.json` so settings are reviewable and re-appliable via `gh api`; they are already applied live (PR + merge-commit enforced on `main`/`develop`; `v*` tags immutable). Required CI checks are not enabled yet: a chore PR adds the single `ci-gate` context once `ci.yml` is on `develop`. Required approving reviews: 0 (sole maintainer cannot self-approve).
 - Dependabot targets `develop` (security-update PRs may still target `main` — retarget by hand).
@@ -96,5 +96,5 @@ All four gates (pytest, ruff check, ruff format --check, mypy) must pass before 
 
 - Doc precedence: devops-design (2026-10-02) supersedes v1 plan Tasks 15/16; design spec §12 supersedes earlier spec sections; v1 plan Global Constraints bind every step.
 - CI is `.github/workflows/ci.yml` (devops-design §4.2): a `test` matrix, `supply-chain` (licenses, zizmor), `advisories` (`pip-audit`, not required, also on a daily schedule), and a `ci-gate` job that aggregates `test` and `supply-chain`. `release.yml` (§4.4) is not written yet (Task 16a). The `required_status_checks` rule (only `ci-gate`) is added to `branches.json` and re-applied in a chore PR after CI is on `develop`.
-- Parallel waves conflict on `SUMMARY.md` (every PR prepends): merge wave PRs one at a time; `/story` rebases an existing PR.
+- Parallel waves conflict on `SUMMARY.md` and `TODO.md` (every PR prepends): keep both entries newest first, merge wave PRs one at a time; `/story` rebases an existing PR. GitHub ignores closing keywords on PRs that do not target `main`, so close each story issue by hand after its merge.
 - espeak-ng may be unnecessary if `kokoro-onnx` bundles it — confirm before release.
