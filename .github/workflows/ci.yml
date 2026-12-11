@@ -69,6 +69,11 @@ jobs:
         with:
           enable-cache: true
           python-version: "3.13"
+      # First: this installs the `ci` group into .venv, and the exact `uv sync` in the next step
+      # then rebuilds .venv from the runtime dependencies alone, so pip-licenses never audits the
+      # lint tool (issue #38).
+      - name: Workflow security lint
+        run: uv run --locked --only-group ci zizmor .github/workflows
       - name: GPL-3.0-compatible licenses (runtime dependencies)
         # kokoro-onnx ships an MIT LICENSE file but no license metadata; espeakng-loader has no
         # metadata and bundles GPL-3.0-or-later espeak-ng. Both were reviewed by hand.
@@ -77,8 +82,6 @@ jobs:
           uvx pip-licenses==5.5.5 --python .venv/bin/python \
             --ignore-packages espeakng-loader kokoro-onnx \
             --allow-only "MIT;MIT License;MIT-0;BSD License;BSD-3-Clause;3-Clause BSD License;Apache Software License;Apache-2.0 OR BSD-3-Clause;Apache-2.0 OR BSD-2-Clause;BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0;GPL-3.0-only;GNU General Public License v3 or later (GPLv3+);Python Software Foundation License;PSF-2.0"
-      - name: Workflow security lint
-        run: uvx zizmor==1.31.1 .github/workflows
 
   # Not in ci-gate's needs, so a new advisory never blocks a merge. It still fails this workflow
   # run, which keeps a release that calls CI from publishing (release.yml waits on that call).
@@ -97,7 +100,8 @@ jobs:
         run: |
           uv export --no-dev --no-emit-project --locked --format requirements-txt \
             --output-file "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --require-hashes --disable-pip
+          uv run --locked --only-group ci pip-audit -r "$RUNNER_TEMP/requirements.txt" \
+            --require-hashes --disable-pip
 
   # A failed scheduled run has no pull request to turn red, so it opens or updates one issue. This
   # job alone holds issues: write, so the scan above keeps a read-only token. release.yml's call of
