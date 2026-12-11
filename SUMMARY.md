@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 20:05] Commit Summary
+
+**Change Type:** Feature
+**Scope:** CI (`ci.yml`, v1 plan Tasks 1b and 16)
+
+**Summary:**
+Split the `supply-chain` job by volatility (ADR-007). `supply-chain` keeps `pip-licenses` and `zizmor` and stays in `ci-gate`'s `needs:`. `pip-audit` moves to a new `advisories` job that `ci-gate` does not need. A daily `schedule` (`17 5 * * *`) runs `advisories` alone: `test` and `supply-chain` are skipped on it and `ci-gate` does not run (`if: always() && github.event_name != 'schedule'`), so a skipped need still counts as a failure on pull requests. A new `advisories-alert` job, the only one with `issues: write`, opens or updates one issue when a scheduled run fails. The plan's Task 1b block (code, interface, expected output, SUMMARY text, commit message) equals `ci.yml` again, and the Task 16 `ci` job now grants `issues: write` and records that `publish` waits on `advisories` through the `workflow_call`.
+
+**Rationale:**
+A failing scheduled run has no pull request to show red, so an issue is the smallest visible signal; a separate job keeps `issues: write` away from the scan. The alert has to live in `ci.yml` because the schedule does, and a called workflow cannot raise its caller's token permissions (GitHub reusable-workflow docs), which is why `release.yml`'s `ci` call must grant `issues: write` even though the alert job is skipped there. Alternatives: a `workflow_run` alert workflow (zizmor treats that trigger as dangerous) and relying on GitHub's cron-editor email only (no code, but not visible in the repository). `advisories` has no `if`, so it also runs on pushes to `develop`; that is harmless and shows an advisory that landed after merge. Checked: YAML parses, `zizmor 1.31.1` reports no findings on `ci.yml` and on the Task 16 `release.yml` block, `pip-audit` and `pip-licenses` pass as written, the plan block equals `ci.yml` byte for byte, and the issue lookup `--jq` runs against the repository.
+
+**References:**
+- TODO.md: split the supply-chain check (ADR-007, issue #39)
+- ADR: docs/adr/ADR-007-split-supply-chain-check.md
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 1b and 16)
+- Issue: GH-39
+
 ## [2026-12-10 19:59] Commit Summary
 
 **Change Type:** Fix
@@ -18,6 +35,7 @@ Root cause: the required-checks rule was reverted from the live ruleset (PR #37,
 - TODO.md: require `ci-gate` on the branch ruleset (issue #40)
 - Plan: docs/plans/2026-09-26-lectr-v1.md Task 1b Step 6
 - Issue: GH-40
+
 
 ## [2026-12-10 19:57] Commit Summary
 
