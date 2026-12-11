@@ -71,7 +71,7 @@ updates become a burden.
 
 | File | Purpose |
 |---|---|
-| `.github/rulesets/branches.json` | Targets `main` and `develop`: pull request required (0 approvals), allowed merge method `merge` only, block force pushes, block deletion. `required_status_checks` is added in §4.2's final step with `strict_required_status_checks_policy: false`, so a `main` → `develop` back-merge needs no update first [R15] |
+| `.github/rulesets/branches.json` | Targets `main` and `develop`: pull request required (0 approvals), allowed merge method `merge` only, block force pushes, block deletion. `required_status_checks` (only `ci-gate`, applied 2026-12-10 in §4.2's final step) has `strict_required_status_checks_policy: false`, so a `main` → `develop` back-merge needs no update first [R15] |
 | `.github/rulesets/tags.json` | Targets `refs/tags/v*`: block update and deletion. Creation stays open so the release job can create the tag. A wrong tag is fixed by temporarily disabling this ruleset (maintainer approval) [R15] |
 | `.github/CODEOWNERS` | `* @rgoshen` (review requests only; no approvals required) |
 | `.github/pull_request_template.md` | From `~/.claude/templates/PULL_REQUEST_TEMPLATE.md` |
@@ -133,7 +133,8 @@ changes the live repo and needs the maintainer's explicit approval.
   comparison are needed because a skipped job counts as passing. It does not run on `schedule`,
   where `test` and `supply-chain` are skipped on purpose. `advisories` is not in `needs:`, so the
   ruleset change (issue #40) is unaffected by it.
-- Final step (after the workflow is on `develop`, in a small `chore/` PR): add `ci-gate` to
+- Final step, done 2026-12-10 (file merged in #42, then applied live; run after the workflow was on
+  `develop`, in a small `chore/` PR): add `ci-gate` to
   `branches.json` as the required status check and re-apply it. A required context must be present
   on the commit, so a pull request whose head and base both lack the workflow can never report
   it; applying the rule earlier would leave such a PR (a Dependabot PR, for example) stuck. Pin

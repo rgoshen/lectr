@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-10 20:22] Commit Summary
+
+**Change Type:** Docs
+**Scope:** AGENTS.md, CONTRIBUTING.md, DevOps spec sections 3 and 4.2, TODO.md
+
+**Summary:**
+Updated the text that said `ci-gate` was not yet a required check. The live `protect-main-develop` ruleset has required `ci-gate` since 2026-12-10 (file merged in #42, then applied with a `gh api` PUT and re-read to confirm). AGENTS.md lines on repository settings and CI, the CONTRIBUTING.md merge rule, and the spec's ruleset table row and final step now state it as done. The TODO.md entry for issue #40 records the status.
+
+**Rationale:**
+These lines were deliberately left unchanged in #42 so no document claimed a state the live ruleset lacked. The PUT has now run, so they would otherwise mislead a reader into thinking merges are ungated. The v1 plan's Task 1b Step 6 checkbox is not ticked: no step anywhere in that plan is ticked, and ticking one would be inconsistent. The guardrails plan copy of `branches.json` is an executed record and stays as written.
+
+**References:**
+- TODO.md: require `ci-gate` on the branch ruleset (issue #40)
+- Spec: docs/specs/2026-10-02-devops-design.md sections 3 and 4.2
+- Issue: GH-40
+
 ## [2026-12-10 20:12] Commit Summary
 
 **Change Type:** Docs
@@ -14,6 +30,7 @@ The previous commit made `/story` ask before every push and before the PR, which
 **References:**
 - TODO.md: rewire the story and wave skills
 - Issue: GH-16, GH-21 (wave 2 stories that wait for this change)
+
 
 ## [2026-12-10 20:08] Commit Summary
 

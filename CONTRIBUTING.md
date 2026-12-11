@@ -56,7 +56,8 @@ Maintain a respectful, constructive attitude in issues, reviews, and discussions
 - Describe the change, rationale, and risks, and link related issues and ADRs.
 - Pull requests from contributors are reviewed by the maintainer before merging. GitHub
   enforces a pull request and a merge commit (no squash or rebase) on `main` and `develop`.
-  The `ci-gate` check becomes required once the CI workflow is on `develop`. There is no auto-merge.
+  The `ci-gate` check, which aggregates the `test` matrix and `supply-chain`, must pass before a
+  merge. There is no auto-merge.
 
 ### 6. Documentation
 

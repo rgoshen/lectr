@@ -74,7 +74,7 @@ Stage flow: `readers/` → `Book(...)` → `pipeline.py`+`tts.py` (one WAV per c
 
 - Plans are executed task-by-task via `/story <issue>` (one story → green PR) or `/wave <n>` (parallel Sonnet subagents, one per ready story). Story worktrees live under `lectr-worktrees/` next to the main checkout, branched from `origin/develop`, one `feature/<short-kebab-description>` branch and one small PR per story. Never rename or retarget a branch that has an open PR (renaming closes it and it cannot be reopened).
 - Gate fails mid-plan: fix the smallest thing and note it in `SUMMARY.md` — never redesign.
-- Branch/tag rules live in `.github/rulesets/*.json` so settings are reviewable and re-appliable via `gh api`; they are already applied live (PR + merge-commit enforced on `main`/`develop`; `v*` tags immutable). Required CI checks are not enabled yet: a chore PR adds the single `ci-gate` context once `ci.yml` is on `develop`. Required approving reviews: 0 (sole maintainer cannot self-approve).
+- Branch/tag rules live in `.github/rulesets/*.json` so settings are reviewable and re-appliable via `gh api`; they are already applied live (PR + merge-commit enforced on `main`/`develop`; `v*` tags immutable). The single required CI check is `ci-gate`, enforced on `main` and `develop` since 2026-12-10. Required approving reviews: 0 (sole maintainer cannot self-approve).
 - Dependabot targets `develop` (security-update PRs may still target `main` — retarget by hand).
 
 ## COMMANDS
@@ -95,6 +95,6 @@ All four gates (pytest, ruff check, ruff format --check, mypy) must pass before 
 ## NOTES
 
 - Doc precedence: devops-design (2026-10-02) supersedes v1 plan Tasks 15/16; design spec §12 supersedes earlier spec sections; v1 plan Global Constraints bind every step.
-- CI is `.github/workflows/ci.yml` (devops-design §4.2): a `test` matrix, `supply-chain` (licenses, zizmor), `advisories` (`pip-audit`, not required, also on a daily schedule), and a `ci-gate` job that aggregates `test` and `supply-chain`. `release.yml` (§4.4) is not written yet (Task 16a). The `required_status_checks` rule (only `ci-gate`) is added to `branches.json` and re-applied in a chore PR after CI is on `develop`.
+- CI is `.github/workflows/ci.yml` (devops-design §4.2): a `test` matrix, `supply-chain` (licenses, zizmor), `advisories` (`pip-audit`, not required, also on a daily schedule), and a `ci-gate` job that aggregates `test` and `supply-chain`. `release.yml` (§4.4) is not written yet (Task 16a). The `required_status_checks` rule in `branches.json` names only `ci-gate`, and it is applied live.
 - Parallel waves conflict on `SUMMARY.md` and `TODO.md` (every PR prepends): keep both entries newest first, merge wave PRs one at a time; `/story` rebases an existing PR. GitHub ignores closing keywords on PRs that do not target `main`, so close each story issue by hand after its merge.
 - espeak-ng may be unnecessary if `kokoro-onnx` bundles it — confirm before release.
