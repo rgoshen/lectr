@@ -1,5 +1,27 @@
 # TODO
 
+## [2026-12-10] Feature: split the supply-chain check (ADR-007, issue #39)
+
+**Objective:**
+Stop a newly published advisory from blocking every pull request, while keeping known-vulnerable
+dependencies out of releases. Raised by review thread T3 on PR #37; decided as option B on #39.
+
+**Approach:**
+Step 1 (this change): record the decision as ADR-007 and note it in DevOps spec section 4.2.
+Step 2 (separate PR, with the plan blocks): `supply-chain` keeps `pip-licenses` and `zizmor` and
+stays in `ci-gate`'s `needs:`; `pip-audit` moves to an `advisories` job that is not required on
+pull requests, runs on a schedule, and is waited on by `release.yml`. Then update `ci-gate` and
+the ruleset together (issue #40) and move `pip-audit` into the `ci` dependency group (issue #38).
+
+**Tests:**
+Docs only in step 1: the four gates stay green. Step 2: a PR with a failing `advisories` job can
+still merge; a release run with a failing `advisories` job does not publish; a scheduled failure
+is visible without opening the Actions tab.
+
+**Risks & Tradeoffs:**
+A known-vulnerable dependency can reach `develop` (not PyPI). The scheduled alert and the release
+gate are the controls, so both must exist before the PR gate is relaxed.
+
 ## [2026-09-26] Feature: lectr v1
 
 **Objective:**

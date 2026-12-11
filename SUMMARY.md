@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-10 19:57] Commit Summary
+
+**Change Type:** Docs
+**Scope:** ADR-007, DevOps spec section 4.2, TODO.md, AGENTS.md
+
+**Summary:**
+Recorded the decision on issue #39: split the supply-chain check. Added `docs/adr/ADR-007-split-supply-chain-check.md`, a "decided change, not yet implemented" note in spec section 4.2, a TODO.md entry with the two-step approach, and the `docs/adr/` line in the AGENTS.md structure list. No workflow, ruleset or plan block changed.
+
+**Rationale:**
+Review thread T3 on PR #37 showed that `pip-audit` reads a live advisory database, so a new advisory turns the required check red on every pull request, while `release.yml` also waits on that job. Splitting by volatility keeps `pip-licenses` and `zizmor` required and moves `pip-audit` to a job that does not gate merges but still gates releases. Alternatives were keeping one required job and a maintainer bypass actor (both in the ADR). The plan's Task 1b and Task 16 blocks are left alone on purpose: they must equal the committed files, and `ci.yml` is not split yet, so they change in the implementing pull request.
+
+**References:**
+- TODO.md: split the supply-chain check (ADR-007, issue #39)
+- ADR: docs/adr/ADR-007-split-supply-chain-check.md
+- Spec: docs/specs/2026-10-02-devops-design.md section 4.2
+- Review: PR #37 thread T3
+- Issue: GH-39, GH-38, GH-40
+
 ## [2026-12-10 19:00] Commit Summary
 
 **Change Type:** Docs

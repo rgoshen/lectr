@@ -113,6 +113,12 @@ changes the live repo and needs the maintainer's explicit approval.
   needed job's result is `success`. It is the one required check, so renaming `test` or adding a
   matrix axis cannot leave a pull request waiting on a context that never reports. `if: always()`
   and the explicit comparison are needed because a skipped job counts as passing.
+- **Decided change, not yet implemented (ADR-007, issue #39):** `pip-audit` leaves `supply-chain`
+  for a separate `advisories` job that is not in `ci-gate`'s `needs:`, so a new advisory cannot
+  block pull requests. `advisories` runs on pull requests and on a schedule, and `release.yml`
+  waits on it, so a known-vulnerable dependency still cannot be released. The descriptions above
+  stay as written until the implementing pull request changes the workflow and this section
+  together.
 - Final step (after the workflow is on `develop`, in a small `chore/` PR): add `ci-gate` to
   `branches.json` as the required status check and re-apply it. A required context must be present
   on the commit, so a pull request whose head and base both lack the workflow can never report
