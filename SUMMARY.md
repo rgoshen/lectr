@@ -1,5 +1,21 @@
 # Summary
 
+## [2026-12-10 20:12] Commit Summary
+
+**Change Type:** Docs
+**Scope:** throwaway: red advisories job (never merged)
+
+**Summary:**
+Added a failing line to the `advisories` job on a throwaway branch to check that a red advisory scan does not block the merge.
+
+**Rationale:**
+Issue #40 asks for proof that the live ruleset enforces `ci-gate`, and ADR-007 asks for proof that `advisories` does not gate merges. The pull request is closed unmerged and its branch deleted.
+
+**References:**
+- TODO.md: require `ci-gate` on the branch ruleset (issue #40)
+- ADR: docs/adr/ADR-007-split-supply-chain-check.md
+- Issue: GH-40
+
 ## [2026-12-10 20:08] Commit Summary
 
 **Change Type:** Docs

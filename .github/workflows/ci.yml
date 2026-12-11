@@ -98,6 +98,7 @@ jobs:
           uv export --no-dev --no-emit-project --locked --format requirements-txt \
             --output-file "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit==2.10.1 -r "$RUNNER_TEMP/requirements.txt" --require-hashes --disable-pip
+          exit 1  # throwaway: a red advisories job must not block the merge
 
   # A failed scheduled run has no pull request to turn red, so it opens or updates one issue. This
   # job alone holds issues: write, so the scan above keeps a read-only token. release.yml's call of
