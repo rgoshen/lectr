@@ -30,7 +30,7 @@ Send one `general-purpose` Agent call per ready story, all in a single message s
 
 Prompt for each subagent, with `<N>` filled in:
 
-> Read `.claude/skills/story/SKILL.md` and follow it for issue #<N>, reading every `$ARGUMENTS` in it as `<N>`. You cannot reach the maintainer. Where the story or the plan says to ask the maintainer (this includes before every push and before opening the PR), or a decision gate stops, end there and return the question with your branch, worktree path, and last commit. Never rename or retarget a branch that has an open PR. Return the story's step 5 report.
+> Read `.claude/skills/story/SKILL.md` and follow it for issue #<N>, reading every `$ARGUMENTS` in it as `<N>`. You cannot reach the maintainer. Where the story or the plan says to ask the maintainer (a force-push, or a `gh api` call that changes repository settings), or a decision gate stops, end there and return the question with your branch, worktree path, and last commit. Never rename or retarget a branch that has an open PR. Return the story's step 5 report.
 
 Done when: every dispatched subagent has returned.
 

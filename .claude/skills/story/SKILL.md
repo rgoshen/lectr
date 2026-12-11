@@ -45,9 +45,9 @@ Done when: every scoped plan step is done, and `uv run pytest`, `uv run ruff che
 
 Keep the PR small: one story (or one coupled pair). If the diff has grown past what a reviewer can read in one sitting, stop and ask the maintainer how to split it.
 
-Ask the maintainer before pushing, and again before opening the PR; wait for an explicit yes each time. Then push the branch and run `gh pr create --base develop` (the repo's default branch is `main`), titled with the commit subject. Fill `.github/pull_request_template.md` and replace its `Closes #` line with `Part of #$ARGUMENTS`: GitHub ignores closing keywords on PRs that do not target `main`, so the issue is closed by hand after the merge.
+Push the branch and run `gh pr create --base develop` (the repo's default branch is `main`) without asking; the maintainer reviews and merges, and you never merge. Ask first only before a force-push and before any `gh api` call that changes repository settings. Title the PR with the commit subject. Fill `.github/pull_request_template.md` and replace its `Closes #` line with `Part of #$ARGUMENTS`: GitHub ignores closing keywords on PRs that do not target `main`, so the issue is closed by hand after the merge.
 
-Run `gh pr checks --watch`. On a red check, fix it in the worktree, commit (with its own `SUMMARY.md` entry), ask before pushing, push, and watch again.
+Run `gh pr checks --watch`. On a red check, fix it in the worktree, commit (with its own `SUMMARY.md` entry), push, and watch again.
 
 Done when: the four `test` jobs, `supply-chain` and `ci-gate` are green.
 

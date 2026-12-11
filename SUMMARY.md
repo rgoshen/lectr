@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-10 20:12] Commit Summary
+
+**Change Type:** Docs
+**Scope:** `/story` and `/wave` skills, plan Global Constraints
+
+**Summary:**
+Changed the push policy of the rewired skills: a story agent pushes its own feature branch and opens the PR into `develop` without asking. It still asks before a force-push and before any `gh api` call that changes repository settings, and never merges. The plan's Global Constraints push line says the same.
+
+**Rationale:**
+The previous commit made `/story` ask before every push and before the PR, which was a behaviour change nobody asked for: the old sub-branch flow pushed and opened its PR on its own, and only the umbrella steps asked. With the ask in place a `/wave` subagent cannot reach the maintainer, so it would end at local commits and the wave would need one `/story <N>` per story. The maintainer decided on 2026-12-10 to keep the old autonomy. The merge stays with the maintainer, so nothing reaches `develop` unreviewed.
+
+**References:**
+- TODO.md: rewire the story and wave skills
+- Issue: GH-16, GH-21 (wave 2 stories that wait for this change)
+
 ## [2026-12-10 20:08] Commit Summary
 
 **Change Type:** Docs
@@ -33,6 +48,7 @@ A failing scheduled run has no pull request to show red, so an issue is the smal
 - ADR: docs/adr/ADR-007-split-supply-chain-check.md
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 1b and 16)
 - Issue: GH-39
+
 
 ## [2026-12-10 20:01] Commit Summary
 
