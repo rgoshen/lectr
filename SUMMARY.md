@@ -1,5 +1,22 @@
 # Summary
 
+## [2026-12-10 20:08] Commit Summary
+
+**Change Type:** Docs
+**Scope:** DevOps spec section 4.2 and 4.4, TODO.md, AGENTS.md
+
+**Summary:**
+Replaced the "Decided change, not yet implemented" bullet in spec section 4.2 with the real jobs: `supply-chain` (licenses, zizmor), `advisories` (`pip-audit`), `advisories-alert`, the schedule trigger, the changed `ci-gate` condition and the concurrency note. The section 4.4 `ci` row now lists `issues: write` and that `publish` waits on `advisories`. TODO.md marks step 2 done and adds the remaining step 3 (issues #38 and #40). AGENTS.md names the new job.
+
+**Rationale:**
+The spec, plan and `ci.yml` must describe the same workflow, and the previous bullet said the descriptions stayed as written until this change. Two limits are written down so nobody relies on a signal that is not live yet: scheduled runs use the default branch, so the alert starts only after `ci.yml` reaches `main`, and the release gate exists only once `release.yml` is written (Task 16a, issue #30). ADR-007 is unchanged; it stays Accepted and has no factual error.
+
+**References:**
+- TODO.md: split the supply-chain check (ADR-007, issue #39)
+- ADR: docs/adr/ADR-007-split-supply-chain-check.md
+- Spec: docs/specs/2026-10-02-devops-design.md sections 4.2 and 4.4
+- Issue: GH-39, GH-38, GH-40
+
 ## [2026-12-10 20:05] Commit Summary
 
 **Change Type:** Feature

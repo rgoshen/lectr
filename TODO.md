@@ -30,20 +30,28 @@ Stop a newly published advisory from blocking every pull request, while keeping 
 dependencies out of releases. Raised by review thread T3 on PR #37; decided as option B on #39.
 
 **Approach:**
-Step 1 (this change): record the decision as ADR-007 and note it in DevOps spec section 4.2.
-Step 2 (separate PR, with the plan blocks): `supply-chain` keeps `pip-licenses` and `zizmor` and
-stays in `ci-gate`'s `needs:`; `pip-audit` moves to an `advisories` job that is not required on
-pull requests, runs on a schedule, and is waited on by `release.yml`. Then update `ci-gate` and
-the ruleset together (issue #40) and move `pip-audit` into the `ci` dependency group (issue #38).
+Step 1 (done): record the decision as ADR-007 and note it in DevOps spec section 4.2.
+Step 2 (done, `chore/split-supply-chain-advisories`, with the plan blocks): `supply-chain` keeps
+`pip-licenses` and `zizmor` and stays in `ci-gate`'s `needs:`; `pip-audit` moves to an `advisories`
+job that is not required on pull requests, runs on a daily schedule, and is waited on by
+`release.yml` through `workflow_call` (the wait is recorded in the Task 16 block; `release.yml`
+itself is Task 16a, issue #30). A failed scheduled run opens or updates one issue
+(`advisories-alert`, the only job with `issues: write`).
+Step 3 (open): update `ci-gate` and the ruleset together (issue #40) and move `pip-audit` into the
+`ci` dependency group (issue #38).
 
 **Tests:**
-Docs only in step 1: the four gates stay green. Step 2: a PR with a failing `advisories` job can
-still merge; a release run with a failing `advisories` job does not publish; a scheduled failure
-is visible without opening the Actions tab.
+Docs only in step 1: the four gates stay green. Step 2: the plan's Task 1b block equals
+`ci.yml` byte for byte, zizmor reports no findings, and `pip-audit` and `pip-licenses` pass on
+their own. To confirm on GitHub after merge: a PR with a failing `advisories` job can still merge;
+a release run with a failing `advisories` job does not publish; a scheduled failure opens or
+updates the issue. The schedule starts only once `ci.yml` is on `main`.
 
 **Risks & Tradeoffs:**
 A known-vulnerable dependency can reach `develop` (not PyPI). The scheduled alert and the release
-gate are the controls, so both must exist before the PR gate is relaxed.
+gate are the controls, so both must exist before the PR gate is relaxed. The alert is live only
+after `ci.yml` reaches `main` (scheduled runs use the default branch), and the release gate only
+after `release.yml` exists (Task 16a).
 
 ## [2026-09-26] Feature: lectr v1
 

@@ -55,7 +55,7 @@ updates become a burden.
 | `uv publish` uploads attestation files found in `dist/` but does not create them; uv's guide adds `astral-sh/attest-action` (v0.0.6) | The v1 plan's publish job would ship no provenance | [uv package guide](https://github.com/astral-sh/uv/blob/main/docs/guides/package.md#uploading-attestations-with-your-package), [attest-action](https://github.com/astral-sh/attest-action/releases) |
 | `uv audit` and `uv export --format cyclonedx1.5` are preview in uv 0.12.22 | Use stable `pip-audit` 2.10.1 and `cyclonedx-bom` 7.5.0 | [uv changelog](https://github.com/astral-sh/uv/blob/main/CHANGELOG.md), [pip-audit](https://pypi.org/project/pip-audit/), [cyclonedx-bom](https://pypi.org/project/cyclonedx-bom/) |
 | pip-audit's `--require-hashes` and `--disable-pip` require `-r <file>`; without `-r` it audits its own environment | Export to a file and pass `-r` [R3] | [pip-audit `_cli.py`](https://github.com/pypa/pip-audit/blob/main/pip_audit/_cli.py) |
-| A called workflow can keep or reduce the caller's token permissions, never raise them, and fails at parse time otherwise; its `github` context (`ref`, `workflow`) is the caller's | `ci` job grants `contents: read` [R1]; CI's concurrency group includes `github.workflow`, and ci.yml does not also run on push to `main` [R2] | [Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations), [runner#4151](https://github.com/actions/runner/issues/4151) |
+| A called workflow can keep or reduce the caller's token permissions, never raise them, and fails at parse time otherwise; its `github` context (`ref`, `workflow`) is the caller's | `ci` job grants `contents: read` (and `issues: write`, §4.2) [R1]; CI's concurrency group includes `github.workflow`, and ci.yml does not also run on push to `main` [R2] | [Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations), [runner#4151](https://github.com/actions/runner/issues/4151) |
 | Dependabot targets the default branch unless `target-branch` is set; `target-branch` applies to version updates only | `target-branch: develop` [R4]; security-update PRs still target `main` and are retargeted by hand | [Dependabot options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) |
 | `dependency-review-action` reading license data from `uv.lock` is unverified | License gate uses `pip-licenses` 5.5.5 instead | [dependency-review-action](https://github.com/actions/dependency-review-action#configuration-options), [pip-licenses](https://pypi.org/project/pip-licenses/) |
 | Dependabot `package-ecosystem: uv` is GA | Keep it | [Dependabot ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories) |
@@ -84,41 +84,55 @@ changes the live repo and needs the maintainer's explicit approval.
 
 ### 4.2 CI (`.github/workflows/ci.yml`; v1 plan Task 1b, moved from Task 15)
 
-- Triggers: `pull_request`, `push` to `develop`, `workflow_call`. Not `push` to `main`:
-  release.yml calls this workflow on every merge to `main`, and a second copy would only repeat
-  it [R2].
+- Triggers: `pull_request`, `push` to `develop`, a daily `schedule` (`17 5 * * *`, off the top of
+  the hour), `workflow_call`. Not `push` to `main`: release.yml calls this workflow on every merge
+  to `main`, and a second copy would only repeat it [R2]. Scheduled runs use the workflow on the
+  default branch (`main`), so the schedule starts only after `ci.yml` reaches `main`.
 - `permissions: contents: read`;
   `concurrency: {group: ci-${{ github.workflow }}-${{ github.ref }}, cancel-in-progress: ${{ github.event_name == 'pull_request' }}}`,
   so only pull request runs are superseded and a post-merge run on `develop` always finishes.
   When called, `github.workflow` is the caller's name, so a release run never shares a group
-  with a standalone CI run [R2]. Every job has a timeout; every checkout `persist-credentials: false`.
+  with a standalone CI run [R2]. A scheduled run is never cancelled by another run: the group
+  includes the ref and only pull request runs cancel. Every job has a timeout; every checkout `persist-credentials: false`.
 - Every action is pinned by commit SHA (§10) [R10].
-- **`test`**, matrix `os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]`,
+- **`test`**, skipped on `schedule`, matrix `os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]`,
   `fail-fast: false` so one OS failing does not hide the others [R21]: setup-uv with cache and
   Python 3.13 → install ffmpeg (apt / brew / choco) → verify `ffmpeg -version && ffprobe -version`
   (the ffmpeg tests skip when it is missing, so a failed install must fail the job) →
   `uv sync --locked` → `ruff check` →
   `ruff format --check` → `mypy src` → `pytest --cov=lectr --cov-report=term-missing`
   (the `fail_under = 80` gate applies).
-- **`supply-chain`**, `ubuntu-latest`:
-  - Vulnerabilities: `uv export --no-dev --no-emit-project --locked --format requirements-txt`
-    to a file, then `uvx pip-audit==2.10.1 -r <file> --require-hashes --disable-pip` [R3].
+- **`supply-chain`**, `ubuntu-latest`, skipped on `schedule`. It holds only checks whose result
+  depends on the repository alone, so it can be required (ADR-007):
   - Licenses: `uv sync --locked --no-dev`, then `uvx pip-licenses==5.5.5` against the project
     interpreter with `--allow-only` set to the exact strings for §6's list.
   - Workflows: `uvx zizmor==1.31.1 .github/workflows`; any finding fails the job. No token is
     needed: the planning run reported no findings without one [R20].
-  - Known limit: both gates see the Linux resolution only; packages gated by macOS or Windows
-    markers are checked by reading the Dependabot PR [R16].
-- **`ci-gate`**, `ubuntu-latest`, `needs: [test, supply-chain]`, `if: always()`: fails unless every
-  needed job's result is `success`. It is the one required check, so renaming `test` or adding a
-  matrix axis cannot leave a pull request waiting on a context that never reports. `if: always()`
-  and the explicit comparison are needed because a skipped job counts as passing.
-- **Decided change, not yet implemented (ADR-007, issue #39):** `pip-audit` leaves `supply-chain`
-  for a separate `advisories` job that is not in `ci-gate`'s `needs:`, so a new advisory cannot
-  block pull requests. `advisories` runs on pull requests and on a schedule, and `release.yml`
-  waits on it, so a known-vulnerable dependency still cannot be released. The descriptions above
-  stay as written until the implementing pull request changes the workflow and this section
-  together.
+  - Known limit: the license gate sees the Linux resolution only; packages gated by macOS or
+    Windows markers are checked by reading the Dependabot PR [R16].
+- **`advisories`**, `ubuntu-latest` (ADR-007, issue #39), runs on every trigger including
+  `schedule`. It checks known vulnerabilities, which change without any commit:
+  `uv export --no-dev --no-emit-project --locked --format requirements-txt` to a file, then
+  `uvx pip-audit==2.10.1 -r <file> --require-hashes --disable-pip` [R3]. It is not in `ci-gate`'s
+  `needs:`, so a new advisory cannot block pull requests, and an advisory with no fixed release is
+  handled by a reviewed `--ignore-vuln` here rather than by weakening the merge gate. It still
+  fails the workflow run, so `release.yml`, which calls this workflow, does not publish while it is
+  red (§4.4). The same Linux-only limit applies [R16].
+- **`advisories-alert`**, `ubuntu-latest`, `needs: advisories`,
+  `if: failure() && github.event_name == 'schedule'`, job `permissions: {issues: write}`. A failed
+  scheduled run has no pull request to turn red, so this job opens one issue titled "Scheduled
+  advisory scan failed" or, if one is open, adds the run link as a comment, using `gh` with the
+  job's `GITHUB_TOKEN`. It is a separate job so that only it holds `issues: write` and the scan
+  keeps a read-only token. A called workflow cannot raise its caller's token permissions, so
+  `release.yml`'s `ci` job grants `issues: write` as well (§4.4); the job is skipped there. The
+  issue stays open until a maintainer closes it.
+- **`ci-gate`**, `ubuntu-latest`, `needs: [test, supply-chain]`,
+  `if: always() && github.event_name != 'schedule'`: fails unless every needed job's result is
+  `success`. It is the one required check, so renaming `test` or adding a matrix axis cannot leave
+  a pull request waiting on a context that never reports. `if: always()` and the explicit
+  comparison are needed because a skipped job counts as passing. It does not run on `schedule`,
+  where `test` and `supply-chain` are skipped on purpose. `advisories` is not in `needs:`, so the
+  ruleset change (issue #40) is unaffected by it.
 - Final step (after the workflow is on `develop`, in a small `chore/` PR): add `ci-gate` to
   `branches.json` as the required status check and re-apply it. A required context must be present
   on the commit, so a pull request whose head and base both lack the workflow can never report
@@ -174,7 +188,7 @@ checkout (`persist-credentials: false`) and setup-uv [R5, R6].
 | Job | Needs | Timeout | Does |
 |---|---|---|---|
 | `check` | — | 5 | `v=$(uv version --short)`; `git ls-remote --exit-code --tags origin "refs/tags/v$v"` (works on a shallow checkout) [R6]; output `release=false` if the tag exists, else `release=true`, and always `version=$v`. Every later job has `if: needs.check.outputs.release == 'true'` |
-| `ci` | check | — | `uses: $/.github/workflows/ci.yml` with job `permissions: {contents: read}` [R1] |
+| `ci` | check | — | `uses: $/.github/workflows/ci.yml` with job `permissions: {contents: read, issues: write}` [R1]; `issues: write` is only for ci.yml's skipped `advisories-alert` job. `publish` needs `ci`, so a failing `advisories` job blocks the release (ADR-007) |
 | `build` | check | 15 | `uv build`; extract the `CHANGELOG.md` section (fail if missing); export `requirements.lock`; generate `sbom.cdx.json` with `cyclonedx-bom==7.5.0` (`cyclonedx-py environment`); smoke-test what Homebrew installs: a fresh venv, `uv pip install --require-hashes -r requirements.lock`, then `uv pip install --no-deps` the sdist, then `lectr --version`, `lectr voices`, and `import kokoro_onnx, onnxruntime` [R7]; `actions/attest` build provenance over `dist/*` and the lock, and an SBOM attestation (`id-token: write`, `attestations: write`); upload artifacts |
 | `e2e` | check | 30 | `sudo apt-get install -y ffmpeg` [R5]; `uv sync --locked`; `uv run pytest -m e2e -v` |
 | `publish` | ci, build, e2e | 15 | Environment `pypi` (deployment branch `main`); `id-token: write`; download artifact; `astral-sh/attest-action` on `dist/*`; `uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*` |

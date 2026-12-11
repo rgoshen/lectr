@@ -95,6 +95,6 @@ All four gates (pytest, ruff check, ruff format --check, mypy) must pass before 
 ## NOTES
 
 - Doc precedence: devops-design (2026-10-02) supersedes v1 plan Tasks 15/16; design spec §12 supersedes earlier spec sections; v1 plan Global Constraints bind every step.
-- CI is `.github/workflows/ci.yml` (devops-design §4.2): a `test` matrix, `supply-chain`, and a `ci-gate` job that aggregates them. `release.yml` (§4.4) is not written yet (Task 16a). The `required_status_checks` rule (only `ci-gate`) is added to `branches.json` and re-applied in a chore PR after CI is on `develop`.
+- CI is `.github/workflows/ci.yml` (devops-design §4.2): a `test` matrix, `supply-chain` (licenses, zizmor), `advisories` (`pip-audit`, not required, also on a daily schedule), and a `ci-gate` job that aggregates `test` and `supply-chain`. `release.yml` (§4.4) is not written yet (Task 16a). The `required_status_checks` rule (only `ci-gate`) is added to `branches.json` and re-applied in a chore PR after CI is on `develop`.
 - Parallel waves conflict on `SUMMARY.md` (every PR prepends): merge wave PRs one at a time; `/story` rebases an existing PR.
 - espeak-ng may be unnecessary if `kokoro-onnx` bundles it — confirm before release.
