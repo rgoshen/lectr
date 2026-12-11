@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-10 20:37] Commit Summary
+
+**Change Type:** Docs
+**Scope:** v1 plan (Global Constraints, Task 1 `pyproject.toml` block, Task 1b `ci.yml` block and local commands, Task 16 Step 4), DevOps spec section 2 rule 5 and section 4.2
+
+**Summary:**
+Synced the plan and spec with the `ci` dependency group: the exact CI tool pins in Global Constraints, the group in the Task 1 `pyproject.toml` block, the `uv run --locked --only-group ci` commands and the lint-first step order in the Task 1b `ci.yml` block, and the same commands in the Task 1b local run and the Task 16 workflow validation. Spec rule 5 no longer says all tools run through `uvx`.
+
+**Rationale:**
+The plan's `ci.yml` and `pyproject.toml` blocks are code that an executor copies, so they have to match the live files exactly; a script confirmed both blocks are byte-identical to the files from the previous commit. ADR-007's follow-up bullet for this work and the dated changelog tables are history and stay as written.
+
+**References:**
+- TODO.md: hash-pin `pip-audit` and `zizmor` through a `ci` dependency group (issue #38)
+- Issue: GH-38
+
 ## [2026-12-10 20:34] Commit Summary
 
 **Change Type:** Fix

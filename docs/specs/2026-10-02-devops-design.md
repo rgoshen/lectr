@@ -27,7 +27,10 @@ the reviewed `release/*` or `hotfix/*` path, with provenance, an SBOM, and a lic
    provenance). A merge whose version is already tagged does nothing. The Homebrew tap is updated
    by hand from the release assets (§4.5) [R22].
 4. Every release job can be re-run after a partial failure without manual cleanup.
-5. No new project dependencies. Tools run through `uvx` at exact versions.
+5. No new runtime dependencies. `pip-audit` and `zizmor` are exact pins in the `ci` dependency
+   group (a non-default group, so `uv sync` never installs it), hash-locked in `uv.lock`, bumped by
+   Dependabot, and run with `uv run --locked --only-group ci` (issue #38). `pip-licenses` runs
+   through `uvx` at an exact version: installed in the project environment it would audit itself.
 
 **Out of scope (deliberately):** CodeQL, OpenSSF Scorecard, caching the model in e2e, e2e on
 every PR or every OS, Homebrew bottles, an automated tap PR [R22], required PR approvals (a sole
@@ -104,16 +107,18 @@ changes the live repo and needs the maintainer's explicit approval.
   (the `fail_under = 80` gate applies).
 - **`supply-chain`**, `ubuntu-latest`, skipped on `schedule`. It holds only checks whose result
   depends on the repository alone, so it can be required (ADR-007):
+  - Workflows, first: `uv run --locked --only-group ci zizmor .github/workflows`; any finding
+    fails the job. No token is needed: the planning run reported no findings without one [R20].
+    It runs first because it installs the `ci` group into `.venv`, and the exact
+    `uv sync --locked --no-dev` that follows rebuilds `.venv` from the runtime dependencies alone.
   - Licenses: `uv sync --locked --no-dev`, then `uvx pip-licenses==5.5.5` against the project
     interpreter with `--allow-only` set to the exact strings for §6's list.
-  - Workflows: `uvx zizmor==1.31.1 .github/workflows`; any finding fails the job. No token is
-    needed: the planning run reported no findings without one [R20].
   - Known limit: the license gate sees the Linux resolution only; packages gated by macOS or
     Windows markers are checked by reading the Dependabot PR [R16].
 - **`advisories`**, `ubuntu-latest` (ADR-007, issue #39), runs on every trigger including
   `schedule`. It checks known vulnerabilities, which change without any commit:
   `uv export --no-dev --no-emit-project --locked --format requirements-txt` to a file, then
-  `uvx pip-audit==2.10.1 -r <file> --require-hashes --disable-pip` [R3]. It is not in `ci-gate`'s
+  `uv run --locked --only-group ci pip-audit -r <file> --require-hashes --disable-pip` [R3]. It is not in `ci-gate`'s
   `needs:`, so a new advisory cannot block pull requests, and an advisory with no fixed release is
   handled by a reviewed `--ignore-vuln` here rather than by weakening the merge gate. It still
   fails the workflow run, so `release.yml`, which calls this workflow, does not publish while it is
