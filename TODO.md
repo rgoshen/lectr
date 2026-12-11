@@ -40,6 +40,9 @@ maintainer approval): PUT the file to ruleset 24401053 and re-read it to confirm
 equal the file. Step 3 (follow-up docs change): update the lines that say the check is "not yet
 required" (AGENTS.md, CONTRIBUTING.md, DevOps spec section 4.2, v1 plan Task 1b and the guardrails
 plan copy of `branches.json`). Keep `ci-gate`'s `needs:` and the ruleset aligned with ADR-007.
+Status 2026-12-10: steps 1 and 2 are done (#42, then the live PUT); step 3 is the docs change that
+follows this entry. The plan's checkboxes and the guardrails plan copy of `branches.json` are left
+as written: no step in the v1 plan is ticked, and the guardrails plan is an executed record.
 
 **Tests:**
 The JSON parses. After the PUT, `gh api` shows `required_status_checks` with only `ci-gate`. A test
