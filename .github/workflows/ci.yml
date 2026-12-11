@@ -54,6 +54,7 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy src
       - run: uv run pytest --cov=lectr --cov-report=term-missing
+      - run: exit 1  # throwaway: a red required job must block the merge
 
   # Checks whose result depends only on the repository, so they can be required. The advisory scan
   # lives in `advisories`: a new advisory must not turn every open pull request red (ADR-007).
