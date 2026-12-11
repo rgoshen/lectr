@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-10 19:00] Commit Summary
+
+**Change Type:** Docs
+**Scope:** AGENTS.md
+
+**Summary:**
+Refreshed the AGENTS.md header metadata: generated date 2026-12-10, base commit e9b8363, branch feature/v1-wave-1-scaffold-and-ci. The body is unchanged.
+
+**Rationale:**
+The header still named the 2026-10-12 snapshot (commit 46db0bf on develop), although the body was rewritten on 2026-11-01 for the landed scaffold and CI. A reader could take the stale commit as the state the document describes. The commit hash is the base the text was checked against; it cannot name the commit that contains the edit itself.
+
+**References:**
+- TODO.md: lectr v1
+- Issue: GH-14, GH-15
+
 ## [2026-11-01 14:23] Commit Summary
 
 **Change Type:** Docs

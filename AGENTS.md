@@ -1,8 +1,8 @@
 # PROJECT KNOWLEDGE BASE
 
-**Generated:** 2026-10-12
-**Commit:** 46db0bf
-**Branch:** develop
+**Generated:** 2026-12-10
+**Commit:** e9b8363
+**Branch:** feature/v1-wave-1-scaffold-and-ci
 
 ## OVERVIEW
 
