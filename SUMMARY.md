@@ -1,5 +1,58 @@
 # Summary
 
+## [2026-12-12 15:13] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/plain, Markdown title specification
+
+**Summary:**
+Added UTF-16 BOM and mostly-UTF-8 recovery, expanded and bounded TXT chapter detection, folded repeated contents blocks into front matter, removed plain-text scene breaks, hardened Markdown front matter/fences/headings/comments, protected inline code and backslash escapes, corrected list/link/entity/blockquote/emphasis cleanup, and used a top-level heading as the book title only when it is unique.
+
+**Rationale:**
+Readers must preserve prose and Unicode while recognizing real structure; malformed or uncommon markup must not delete narration, create phantom chapters, leak URLs or markup into speech, or name chapter-based books after their first chapter.
+
+**Bug Fix Context:**
+PR #62 review identified 25 reader failure modes. Added 26 focused regressions across TXT decoding, chapter boundaries, contents detection, Markdown structure, and inline markup; all new cases failed before their fixes. The complete 87-test suite, 98.31% coverage result, Ruff, formatting, and strict mypy passed afterward. No external book fixtures were added.
+
+**References:**
+- PR: GH-62
+- Spec: docs/specs/2026-09-26-lectr-design.md section 4
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
+## [2026-12-12 14:26] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/plain
+
+**Summary:**
+Normalized CRLF and CR newlines in `decode_text` before plain-text heading and Markdown parsing, with a focused Windows-newline regression test.
+
+**Rationale:**
+Windows text fixtures use CRLF, and the heading and Markdown patterns must see consistent LF newlines before `read_book` performs shared cleanup.
+
+**Bug Fix Context:**
+PR #62 Windows CI found three reader failures while the other platforms passed. The new regression failed before the fix; all 61 tests, the 98.39% coverage result, Ruff, formatting, and strict mypy passed afterward.
+
+**References:**
+- PR: GH-62
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** readers/plain, read_book
+
+**Summary:**
+TXT/Markdown readers with conservative chapter-heading detection and cp1252 fallback; central cleanup in `read_book`.
+
+**Rationale:**
+Rejects prose that merely starts with "Chapter"/"Part"; one cleanup path for every format.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix
