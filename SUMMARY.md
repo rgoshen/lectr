@@ -1,5 +1,125 @@
 # Summary
 
+## [2026-12-12 14:02] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts model installation
+
+**Summary:**
+Handled a failed atomic model rename as successful only when another concurrent download has already installed a target with the expected pinned SHA-256. Added deterministic regressions for a verified competing winner and for an unverified target that must still propagate the rename error.
+
+**Rationale:**
+Windows can deny the second of two concurrent `os.replace` calls even though each download used an independent verified temporary file. A verified winning target already satisfies the operation's postcondition; an unverified or missing target must never silence the error.
+
+**Bug Fix Context:**
+PR #57 reported red CI after the Dependabot action update. The push run's Windows job failed with WinError 5 in the concurrent download test while the PR run on the same SHA passed, and setup-uv succeeded in both runs. The new deterministic regression reproduced the rename race before the fix. All 50 tests, the 98.01% coverage result, Ruff, formatting, and strict mypy passed locally; Windows CI remains the platform verification.
+
+**References:**
+- PR: GH-57
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 13:38] Commit Summary
+
+**Change Type:** Docs
+**Scope:** ARCHITECTURE.md, README.md, ADR-002, v1 plan Tasks 7 and 14
+
+**Summary:**
+Corrected the GPL redistribution rationale to cover modified and unmodified works, qualified network claims to disclose ONNX Runtime's default telemetry, and updated the Task 7 plan to disable that telemetry before the lazy Kokoro import with an import-order regression test. Linked issue #56 for implementation and for later restoration of the verified offline wording.
+
+**Rationale:**
+GPL sections 4 and 6 impose obligations on redistribution regardless of modification, and the locked ONNX Runtime 1.31.1 privacy notice states that official builds enable telemetry by default. Documentation must describe the current behavior rather than promising network isolation before the code change lands.
+
+**Bug Fix Context:**
+PR #54 review identified the license misstatement and unsupported offline claims. Verified the relevant LICENSE.md sections and the installed ONNX Runtime Privacy.md, then kept this PR docs-only as the reviewer requested. All nine tests, the 100% coverage gate, Ruff, formatting, and strict mypy passed.
+
+**References:**
+- PR: GH-54
+- Issue: GH-56
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 7 and 14)
+
+## [2026-12-12 13:22] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/text
+
+**Summary:**
+Preserved numeric range hyphens, normalized Unicode and Latin ligatures, hardened HTML extraction for malformed superscripts and skipped elements, separated headings and additional block elements, expanded footnote and page-marker removal, preserved CDATA, normalized HTML source newlines, and improved sentence boundaries around closing quotes, titles, and initials.
+
+**Rationale:**
+Extracted text must retain the words and paragraph boundaries intended by the book without reading navigation markers or notes aloud, and long-chapter splits must not create mid-sentence narration breaks.
+
+**Bug Fix Context:**
+PR #53 review identified 14 reader failure modes. Added 13 focused regression tests covering each requested behavior and observed the new cases fail before their fixes; the complete text suite and all project gates then passed. The paragraph-pause review thread requested synthesis-side tracking instead of changing extracted text, so issue #55 records that follow-up.
+
+**References:**
+- PR: GH-53
+- Issue: GH-55
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 2)
+
+## [2026-12-12 13:01] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts
+
+**Summary:**
+Revalidated existing model files against their pinned SHA-256 hashes, isolated concurrent downloads in unique temporary files, converted interrupted HTTP reads to `ModelError`, sanitized NULs and surrogates before synthesis, and returned empty float32 audio for chapters with nothing speakable.
+
+**Rationale:**
+Model verification must cover manually installed and previously downloaded files, concurrent conversions must not corrupt shared downloads, and expected input or network failures must not stop conversion with raw exceptions or silently drop spoken text.
+
+**Bug Fix Context:**
+PR #52 review identified five failure modes. Added regression tests for existing-file corruption, synchronized concurrent downloads, mid-body `IncompleteRead`, ornament-only text, unrelated Kokoro `ValueError`s, and NUL/surrogate sanitization; each new failure case was observed red before its fix. The full 23-test suite, coverage gate, Ruff checks, formatting check, and strict mypy passed.
+
+**References:**
+- PR: GH-52
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 12:36] Commit Summary
+
+**Change Type:** Docs
+**Scope:** architecture, ADRs, README
+
+**Summary:**
+Added ARCHITECTURE.md; ADR-001…005; README prerequisites corrected (espeak-ng bundled, Python range, Intel Mac note), disk space and time expectations, and standard output notes.
+
+**Rationale:**
+Records decisions from brainstorming and planning verification.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 14)
+- Issue: GH-29
+
+## [2026-12-12 12:35] Commit Summary
+
+**Change Type:** Feature
+**Scope:** tts
+
+**Summary:**
+Verified model download (hash-pinned, atomic rename), English voice list, Kokoro wrapper with en-us/en-gb accent.
+
+**Rationale:**
+Never load unverified weights; lazy import keeps non-convert commands fast.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 12:35] Commit Summary
+
+**Change Type:** Feature
+**Scope:** book model, readers/text
+
+**Summary:**
+`Book`/`Chapter` and shared text cleanup + HTML extraction.
+
+**Rationale:**
+stdlib `html.parser` avoids an AGPL EPUB dependency and tolerates malformed XHTML.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 2)
+
 ## [2026-12-12 12:11] Commit Summary
 
 **Change Type:** Chore

@@ -13,7 +13,7 @@ services, no API keys, no GPU required.
 
 ### Install
 
-**macOS / Linux (Homebrew)** — installs ffmpeg and espeak-ng for you:
+**macOS / Linux (Homebrew)** — installs ffmpeg for you:
 
 ```bash
 brew install rgoshen/tap/lectr
@@ -27,17 +27,14 @@ uv tool install lectr
 
 ### Prerequisites (uv installs only)
 
-lectr needs Python 3.13, which uv installs automatically. On macOS it needs Apple Silicon and
-macOS 14 or later; Intel Macs are not supported.
+- **ffmpeg**: `brew install ffmpeg` (macOS), `sudo apt install ffmpeg` (Debian/Ubuntu), `winget install ffmpeg` (Windows).
+- **Python 3.13**: uv installs it automatically.
 
-| Tool | macOS | Linux (Debian/Ubuntu) | Windows |
-|---|---|---|---|
-| ffmpeg | `brew install ffmpeg` | `sudo apt install ffmpeg` | `winget install ffmpeg` |
-| espeak-ng* | `brew install espeak-ng` | `sudo apt install espeak-ng` | [espeak-ng releases](https://github.com/espeak-ng/espeak-ng/releases) |
+espeak-ng is bundled, so no separate install is needed. Apple Silicon Macs need macOS 14 or later;
+Intel Macs are not supported (ONNX Runtime 1.30 has no Intel Mac build). Windows on ARM is not
+supported (not tested in CI).
 
-\* May not be needed if bundled by `kokoro-onnx`; to be confirmed before release.
-
-The Kokoro model (~300 MB) downloads automatically on first use and is verified by checksum.
+The Kokoro model (~350 MB) downloads automatically on first use and is verified by checksum.
 To fetch it ahead of time (e.g. before going offline):
 
 ```bash
@@ -55,11 +52,22 @@ lectr chapters book.epub                    # show detected chapters
 lectr voices                                # list voices
 ```
 
+lectr prints the paths of the files it created on standard output; progress goes to standard error.
+
 Long conversions **resume automatically**: if a run is interrupted, rerun the same command and
 finished chapters are reused.
 
 Books longer than 12 hours are split between chapters into `Title - Part 1 of N.m4b`, because
 many players misbehave with very long M4B files. Change it with `--max-part-hours`.
+
+### Disk space and time
+
+- The voice model needs ~350 MB, downloaded once.
+- While converting, lectr keeps each finished chapter as uncompressed audio, about 170 MB per
+  hour of audiobook (about 3.5 GB for a 20-hour book), and deletes it when the audiobook is done.
+- Speed depends on your CPU. lectr prints each chapter as it starts and how long it took, so
+  you can estimate the rest. Interrupted runs resume where they stopped.
+- Chapters longer than about 30 minutes are read in equal parts ("Chapter 7 (Part 1 of 2)").
 
 ### Configuration
 
@@ -102,7 +110,7 @@ flowchart LR
 ```
 
 Configuration (`config.py`, `wizard.py`) and the command line (`cli.py`) sit at the edge.
-Architecture decisions will be recorded as ADRs in `docs/adr/`.
+Design decisions are recorded in [docs/adr/](docs/adr/) and summarized in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Development
 
@@ -122,7 +130,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and conventions.
 - Model files are downloaded over HTTPS and verified against pinned SHA-256 hashes before use.
 - ffmpeg is invoked with argument lists, never through a shell, so book titles and paths
   cannot inject commands.
-- Config is parsed with `yaml.safe_load`; no network access other than the model download.
+- Config is parsed with `yaml.safe_load`.
+- Book text is synthesized locally. The current ONNX Runtime dependency may send telemetry
+  by default; disabling it before the runtime loads is tracked in
+  [GH-56](https://github.com/rgoshen/lectr/issues/56).
 
 ## Accessibility
 
