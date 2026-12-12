@@ -134,10 +134,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and conventions.
 - Model files are downloaded over HTTPS and verified against pinned SHA-256 hashes before use.
 - ffmpeg is invoked with argument lists, never through a shell, so book titles and paths
   cannot inject commands.
-- Config is parsed with `yaml.safe_load`.
-- Book text is synthesized locally. The current ONNX Runtime dependency may send telemetry
-  by default; disabling it before the runtime loads is tracked in
-  [GH-56](https://github.com/rgoshen/lectr/issues/56).
+- Config is parsed with `yaml.safe_load`; no network access other than the model download.
 
 ## Accessibility
 

@@ -134,6 +134,7 @@ class KokoroSynthesizer:
 
     def __init__(self, model_path: Path, voices_path: Path, voice: str, speed: float) -> None:
         # Imported here: loading ONNX Runtime is slow and only `convert` needs it.
+        os.environ["ORT_DISABLE_TELEMETRY"] = "1"
         from kokoro_onnx import Kokoro
 
         self._kokoro = Kokoro(str(model_path), str(voices_path))

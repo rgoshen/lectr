@@ -138,6 +138,25 @@ Pure functions keep the ffmpeg layer thin and testable.
 - TODO.md: lectr v1
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 10)
 
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts
+
+**Summary:**
+Set `ORT_DISABLE_TELEMETRY=1` before the lazy Kokoro import, added an import-order regression test using the existing fake model, and restored the verified offline-after-setup documentation.
+
+**Rationale:**
+Official ONNX Runtime builds enable telemetry by default. Setting the documented opt-out before Kokoro imports ONNX Runtime prevents its telemetry uploader, events, and persistent device identifier from being created, so synthesis remains offline after the verified model download.
+
+**Bug Fix Context:**
+PR #54 disclosed the default telemetry behavior and deferred this code change to issue #56. The new test failed with a missing environment variable before the fix; all 51 tests, Ruff, formatting, and strict mypy passed afterward.
+
+**References:**
+- Issue: GH-56
+- PR: GH-54
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix
