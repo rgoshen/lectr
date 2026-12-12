@@ -22,7 +22,7 @@ lectr is a single-process CLI with a three-stage pipeline.
 - **Resumable:** each chapter is written to `NNN.wav.part` and renamed when complete; reruns skip finished chapters. The cache key is sha256(book bytes, voice, speed, lectr version).
 - **Fail fast:** format, chapter range, ffmpeg presence, and output collisions are checked before the model loads.
 - **No shell:** ffmpeg runs with argument lists; metadata goes through an escaped FFMETADATA file.
-- **Offline after setup:** only the one-time model download uses the network; files are verified against pinned SHA-256 digests.
+- **Network access:** lectr itself only downloads the model files, which are verified against pinned SHA-256 digests. Telemetry is disabled before model sessions on every OS; on Windows, ONNX Runtime's ETW provider may record an initialization event during import before lectr can disable later events, and Windows may forward it according to the user's diagnostic-data settings.
 
 ## Trade-offs
 

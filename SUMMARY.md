@@ -55,6 +55,25 @@ PR #59 review identified eight audio failure modes, including two Windows securi
 - PR: GH-59
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 10)
 
+## [2026-12-12 14:41] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts, privacy documentation, v1 plan Tasks 7 and 14
+
+**Summary:**
+Called ONNX Runtime's `disable_telemetry_events()` after the lazy Kokoro import and before constructing a model session, while retaining the POSIX environment opt-out. Used `importlib` to keep strict mypy clean without a new suppression or dependency, added an ordering regression, synchronized the plan, and documented the Windows ETW initialization-event limitation.
+
+**Rationale:**
+ONNX Runtime 1.31.1's Windows ETW provider does not consult `ORT_DISABLE_TELEMETRY`. The runtime API disables later events on Windows, but an initialization event may already be recorded during import, so the documentation must not promise absolute offline behavior there.
+
+**Bug Fix Context:**
+PR #60 review identified the Windows-only gap. Verified the runtime source's environment-variable caveat and the installed Python API, then observed the new ordering test fail before implementation. All 52 tests, the 98.02% coverage result, Ruff, formatting, and strict mypy passed afterward; no real Windows runtime session was run.
+
+**References:**
+- PR: GH-60
+- Issue: GH-56
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 7 and 14)
+
 ## [2026-12-12 15:13] Commit Summary
 
 **Change Type:** Fix

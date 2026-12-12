@@ -134,7 +134,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for workflow and conventions.
 - Model files are downloaded over HTTPS and verified against pinned SHA-256 hashes before use.
 - ffmpeg is invoked with argument lists, never through a shell, so book titles and paths
   cannot inject commands.
-- Config is parsed with `yaml.safe_load`; no network access other than the model download.
+- Config is parsed with `yaml.safe_load`; lectr itself makes no network requests other than
+  the model download.
+- Runtime telemetry is disabled before model sessions. On Windows, ONNX Runtime's ETW
+  provider may record an initialization event during import before later events can be
+  disabled; Windows may forward it according to the user's diagnostic-data settings.
 
 ## Accessibility
 

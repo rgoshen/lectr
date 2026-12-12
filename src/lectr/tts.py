@@ -2,6 +2,7 @@
 
 import hashlib
 import http.client
+import importlib
 import os
 import tempfile
 import urllib.request
@@ -137,6 +138,7 @@ class KokoroSynthesizer:
         os.environ["ORT_DISABLE_TELEMETRY"] = "1"
         from kokoro_onnx import Kokoro
 
+        importlib.import_module("onnxruntime").disable_telemetry_events()
         self._kokoro = Kokoro(str(model_path), str(voices_path))
         if voice not in self._kokoro.get_voices():
             raise ModelError(f"Voice {voice!r} is not in the model's voice file.")
