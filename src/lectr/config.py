@@ -104,7 +104,10 @@ def _path(key: str, value: object) -> object:
     if value is None or (isinstance(value, str) and value.strip().lower() in {"", "none", "null"}):
         return None
     if isinstance(value, str | Path):
-        return Path(value).expanduser()
+        try:
+            return Path(value).expanduser()
+        except RuntimeError:  # `~name` when there is no such user
+            raise _invalid(key, value, "a folder path or none") from None
     raise _invalid(key, value, "a folder path or none")
 
 
@@ -138,8 +141,14 @@ def load_file(path: Path) -> dict[str, object]:
             return {}
         if not isinstance(data, dict):
             raise ConfigError("expected 'key: value' settings")
-        return {str(key): validate(str(key), value) for key, value in data.items()}
-    except yaml.YAMLError as exc:
+        values = {str(key): validate(str(key), value) for key, value in data.items()}
+        base = path.absolute().parent
+        for key in ("output_dir", "cache_dir", "model_dir"):
+            value = values.get(key)
+            if isinstance(value, Path) and not value.is_absolute():
+                values[key] = base / value
+        return values
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: not UTF-8, or an impossible date
         raise ConfigError(f"{path}: invalid YAML ({exc})") from exc
     except ConfigError as exc:
         raise ConfigError(f"{path}: {exc}") from exc
@@ -173,7 +182,8 @@ def save(path: Path, settings: Settings) -> None:
     data = {}
     for key in KEYS:
         value = getattr(settings, key)
-        data[key] = str(value) if isinstance(value, Path) else value
+        data[key] = str(value.resolve()) if isinstance(value, Path) else value
+    path = path.resolve()  # write through a symlinked config instead of replacing the link
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(_HEADER + yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
