@@ -105,6 +105,21 @@ One validator set shared by file, flags, and wizard.
 - TODO.md: lectr v1
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
 
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** audio
+
+**Summary:**
+Atomic WAV writing, greedy chapter-boundary part planning, FFMETADATA generation with escaping, cross-platform filename sanitizing.
+
+**Rationale:**
+Pure functions keep the ffmpeg layer thin and testable.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 10)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix
