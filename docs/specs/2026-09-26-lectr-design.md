@@ -139,6 +139,7 @@ overwrite: false
 - Loaded with `yaml.safe_load` only.
 - Unknown keys → error naming the key. Invalid values → error naming key, value, and allowed range.
 - `~` is expanded in path values.
+- Relative `output_dir`, `cache_dir`, and `model_dir` values in the file are resolved from the config file's directory; relative command-line paths stay relative to the current working directory. Saved settings contain absolute paths.
 
 ### Wizard (`lectr setup`)
 
@@ -160,7 +161,7 @@ supported formats.
 | MOBI/AZW3 | `mobi` library unpacks to a temp dir; EPUB output → EPUB reader; HTML output → split on `<mbp:pagebreak>` / `h1`–`h2` | as EPUB | as EPUB when available |
 | PDF | `pypdf` | Top-level outline entries mapped to page ranges; no outline → single chapter + warning | Document info title/author; no cover |
 | TXT | stdlib | Lines matching `^(chapter\|part)\s+([0-9]+\|[ivxlcdm]+\|[a-z]+)\b` (case-insensitive); none → single chapter | Title from filename |
-| Markdown | stdlib | `#`/`##` headings; inline markup, links, images, code fences stripped | First `#` or filename |
+| Markdown | stdlib | `#`/`##` headings; inline markup, links, images, code fences stripped | A single `#` heading, otherwise filename |
 
 HTML → text: skip `script`, `style`, `head`; block elements produce paragraph breaks;
 footnote reference markers (`<sup>` containing only digits/symbols, `epub:type="noteref"`) dropped.

@@ -57,7 +57,7 @@ Stage flow: `readers/` → `Book(...)` → `pipeline.py`+`tts.py` (one WAV per c
 - All tool config in one `pyproject.toml` (planned): Ruff line-length 100, rules E/F/W/I/B/UP/SIM/RUF; mypy `--strict` (missing-import ignored for `mobi` only); pytest `testpaths=["tests"]`, `pythonpath=["tests"]`, `addopts = "-m 'not e2e' --strict-markers"`; coverage branch=true, `fail_under = 80`.
 - TDD red → green → refactor. Unit tests never touch the network or the Kokoro model — fake TTS + generated fixtures. ffmpeg-dependent tests: `@requires_ffmpeg` from `tests/helpers.py` (directly importable via `pythonpath`). `e2e` marker = real model, slow, downloads ~350 MB.
 - snake_case modules/functions, PascalCase classes, UPPER_SNAKE_CASE constants, complete type annotations, four-space indent. Deps: add with `uv add [--dev]`, pinned, commit `uv.lock`.
-- GitFlow: `feature/*`, `bugfix/*`, `chore/*` branch from `develop`, merge back via PR (`gh pr create --base develop`); `release/*` and `hotfix/*` merge into `main` only, then tag and back-merge to `develop`. Merge commits only — plan steps verify ancestry with `git merge-base --is-ancestor`. Conventional Commits; prepend a `SUMMARY.md` entry before every commit.
+- GitFlow: `feature/*`, `bugfix/*`, `chore/*` branch from `develop`, merge back via PR (`gh pr create --base develop`); `release/*` and `hotfix/*` merge into `main` only, then the Release workflow creates the tag and GitHub Release before back-merging to `develop`. Do not tag by hand. Merge commits only — plan steps verify ancestry with `git merge-base --is-ancestor`. Conventional Commits; prepend a `SUMMARY.md` entry before every commit.
 
 ## ANTI-PATTERNS (THIS PROJECT)
 

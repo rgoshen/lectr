@@ -1,5 +1,216 @@
 # Summary
 
+## [2026-12-12 15:21] Commit Summary
+
+**Change Type:** CI
+**Scope:** release workflow, supply chain, release documentation
+
+**Summary:**
+Restricted publication to merged release/hotfix PRs, distinguished missing tags from remote failures, published interrupted draft releases on recovery, disabled build/publish uv caches, hash-locked CycloneDX and its transitive dependencies in the CI group, rebuilt changelogs for same-version hotfix recovery, and prohibited manual tags in contributor guidance.
+
+**Rationale:**
+Only reviewed release branches may publish, partial failures must be recoverable without silently skipping tags or overwriting released assets, and release signing/publishing must use isolated hash-pinned tooling with documentation that matches the workflow.
+
+**Bug Fix Context:**
+PR #63 review identified seven release automation gaps. Updated the DevOps spec alongside the workflow, AGENTS.md, CLAUDE.md, and CONTRIBUTING.md. YAML/config assertions passed, Zizmor reported no findings, `uv lock --check` passed, and the actual isolated CycloneDX environment command produced a nonempty SBOM. All 50 tests, the 98.01% coverage result, Ruff, formatting, and strict mypy passed. No release was executed.
+
+**References:**
+- PR: GH-63
+- Spec: docs/specs/2026-10-02-devops-design.md sections 1, 4.3, 4.4, and 5
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 16)
+
+## [2026-12-12 14:59] Commit Summary
+
+**Change Type:** Tests
+**Scope:** config
+
+**Summary:**
+Scoped the unknown `~user` expansion regression to POSIX platforms.
+
+**Rationale:**
+Windows does not raise `RuntimeError` for the tested unknown-user form, while the review-reported crash occurs on macOS and Linux. The production `RuntimeError` conversion remains cross-platform; only the platform-specific fixture changed.
+
+**Bug Fix Context:**
+PR #61 Windows CI failed because the new regression expected an exception that Windows `Path.expanduser` does not raise. All 73 tests, the 94.33% coverage result, Ruff, formatting, and strict mypy passed locally after the fixture correction.
+
+**References:**
+- PR: GH-61
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
+## [2026-12-12 14:57] Commit Summary
+
+**Change Type:** Fix
+**Scope:** config, configuration documentation
+
+**Summary:**
+Converted UTF-8 decoding, impossible YAML dates, and unknown `~user` expansion failures into `ConfigError`; preserved config symlinks during atomic saves; anchored relative YAML folder paths to the config file's directory; made saved paths absolute; and documented the distinction from cwd-relative command-line paths.
+
+**Rationale:**
+Configuration errors should name the file or setting without raw tracebacks, saving must not break dotfile symlinks, and global user configuration must resolve folders consistently regardless of where lectr runs.
+
+**Bug Fix Context:**
+PR #61 review identified four configuration failure modes. The maintainer selected config-directory anchoring for relative YAML paths. Added regressions for UTF-16, cp1252, impossible dates, unknown users, symlinks, file-vs-flag path semantics, and absolute saves; each failed before its fix. All 73 tests, the 94.33% coverage result, Ruff, formatting, and strict mypy passed afterward. The symlink test skips Windows when symlink privileges are unavailable.
+
+**References:**
+- PR: GH-61
+- Spec: docs/specs/2026-09-26-lectr-design.md section 3
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
+## [2026-12-12 14:50] Commit Summary
+
+**Change Type:** Fix
+**Scope:** audio
+
+**Summary:**
+Hardened WAV writes with unique temporary files, fsync-before-rename durability, and byte-identical race recovery; sanitized metadata NULs, surrogates, and trailing backslashes; capped UTF-8 filename bytes and stripped leading dots; and restricted Windows ffmpeg discovery to an `.exe` outside the current directory.
+
+**Rationale:**
+Chapter output must remain atomic and durable across concurrent conversions and crashes, metadata must survive ffmpeg's parser, generated filenames must work across supported filesystems, and Windows lookup must not execute current-directory binaries or batch wrappers.
+
+**Bug Fix Context:**
+PR #59 review identified eight audio failure modes, including two Windows security paths. Added eight focused regressions and observed each fail before its fix, including synchronized concurrent writers and deterministic rename-race coverage. All 70 tests, the 98.12% coverage result, Ruff, formatting, and strict mypy passed afterward; real Windows process execution and power-loss behavior were not simulated.
+
+**References:**
+- PR: GH-59
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 10)
+
+## [2026-12-12 14:41] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts, privacy documentation, v1 plan Tasks 7 and 14
+
+**Summary:**
+Called ONNX Runtime's `disable_telemetry_events()` after the lazy Kokoro import and before constructing a model session, while retaining the POSIX environment opt-out. Used `importlib` to keep strict mypy clean without a new suppression or dependency, added an ordering regression, synchronized the plan, and documented the Windows ETW initialization-event limitation.
+
+**Rationale:**
+ONNX Runtime 1.31.1's Windows ETW provider does not consult `ORT_DISABLE_TELEMETRY`. The runtime API disables later events on Windows, but an initialization event may already be recorded during import, so the documentation must not promise absolute offline behavior there.
+
+**Bug Fix Context:**
+PR #60 review identified the Windows-only gap. Verified the runtime source's environment-variable caveat and the installed Python API, then observed the new ordering test fail before implementation. All 52 tests, the 98.02% coverage result, Ruff, formatting, and strict mypy passed afterward; no real Windows runtime session was run.
+
+**References:**
+- PR: GH-60
+- Issue: GH-56
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 7 and 14)
+
+## [2026-12-12 15:13] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/plain, Markdown title specification
+
+**Summary:**
+Added UTF-16 BOM and mostly-UTF-8 recovery, expanded and bounded TXT chapter detection, folded repeated contents blocks into front matter, removed plain-text scene breaks, hardened Markdown front matter/fences/headings/comments, protected inline code and backslash escapes, corrected list/link/entity/blockquote/emphasis cleanup, and used a top-level heading as the book title only when it is unique.
+
+**Rationale:**
+Readers must preserve prose and Unicode while recognizing real structure; malformed or uncommon markup must not delete narration, create phantom chapters, leak URLs or markup into speech, or name chapter-based books after their first chapter.
+
+**Bug Fix Context:**
+PR #62 review identified 25 reader failure modes. Added 26 focused regressions across TXT decoding, chapter boundaries, contents detection, Markdown structure, and inline markup; all new cases failed before their fixes. The complete 87-test suite, 98.31% coverage result, Ruff, formatting, and strict mypy passed afterward. No external book fixtures were added.
+
+**References:**
+- PR: GH-62
+- Spec: docs/specs/2026-09-26-lectr-design.md section 4
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
+## [2026-12-12 14:26] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/plain
+
+**Summary:**
+Normalized CRLF and CR newlines in `decode_text` before plain-text heading and Markdown parsing, with a focused Windows-newline regression test.
+
+**Rationale:**
+Windows text fixtures use CRLF, and the heading and Markdown patterns must see consistent LF newlines before `read_book` performs shared cleanup.
+
+**Bug Fix Context:**
+PR #62 Windows CI found three reader failures while the other platforms passed. The new regression failed before the fix; all 61 tests, the 98.39% coverage result, Ruff, formatting, and strict mypy passed afterward.
+
+**References:**
+- PR: GH-62
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** readers/plain, read_book
+
+**Summary:**
+TXT/Markdown readers with conservative chapter-heading detection and cp1252 fallback; central cleanup in `read_book`.
+
+**Rationale:**
+Rejects prose that merely starts with "Chapter"/"Part"; one cleanup path for every format.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** config
+
+**Summary:**
+`Settings`, per-key validation, YAML load/save (safe_load, atomic write), flag > file > default with source tracking.
+
+**Rationale:**
+One validator set shared by file, flags, and wizard.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** audio
+
+**Summary:**
+Atomic WAV writing, greedy chapter-boundary part planning, FFMETADATA generation with escaping, cross-platform filename sanitizing.
+
+**Rationale:**
+Pure functions keep the ffmpeg layer thin and testable.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 10)
+
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts
+
+**Summary:**
+Set `ORT_DISABLE_TELEMETRY=1` before the lazy Kokoro import, added an import-order regression test using the existing fake model, and restored the verified offline-after-setup documentation.
+
+**Rationale:**
+Official ONNX Runtime builds enable telemetry by default. Setting the documented opt-out before Kokoro imports ONNX Runtime prevents its telemetry uploader, events, and persistent device identifier from being created, so synthesis remains offline after the verified model download.
+
+**Bug Fix Context:**
+PR #54 disclosed the default telemetry behavior and deferred this code change to issue #56. The new test failed with a missing environment variable before the fix; all 51 tests, Ruff, formatting, and strict mypy passed afterward.
+
+**References:**
+- Issue: GH-56
+- PR: GH-54
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 14:24] Commit Summary
+
+**Change Type:** Feature
+**Scope:** release, Homebrew
+
+**Summary:**
+Release on merge to `main` (skipped when the version is tagged) → reusable CI + sdist-from-lock smoke test + real-model e2e → PyPI via trusted publishing with PEP 740 attestations → tag and GitHub Release with `requirements.lock`, CycloneDX SBOM, build provenance; Homebrew tap updated by hand from the release assets; formula installs the hash-pinned lock from the release asset; ADR-006; release runbook.
+
+**Rationale:**
+Only reviewed GitFlow merges publish, PyPI versions are append-only so CI must gate publishing, and every job can be re-run.
+
+**References:**
+- Spec: docs/specs/2026-10-02-devops-design.md §4.3–§4.5
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 16)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix

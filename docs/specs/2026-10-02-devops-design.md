@@ -22,15 +22,16 @@ the reviewed `release/*` or `hotfix/*` path, with provenance, an SBOM, and a lic
 2. Every PR runs lint, format, types, tests with the 80% coverage gate on macOS arm64,
    Linux x86_64, Linux aarch64, and Windows AMD64, plus a vulnerability audit, a license gate, and
    a workflow security lint.
-3. A merge to `main` whose version is not yet tagged publishes exactly once: PyPI (with PEP 740
-   attestations) and a GitHub Release (tag, artifacts, `requirements.lock`, SBOM, build
-   provenance). A merge whose version is already tagged does nothing. The Homebrew tap is updated
-   by hand from the release assets (§4.5) [R22].
+3. A merged `release/*` or `hotfix/*` PR whose version is not yet tagged publishes exactly once:
+   PyPI (with PEP 740 attestations) and a GitHub Release (tag, artifacts, `requirements.lock`, SBOM,
+   build provenance). Other `main` merges and already tagged versions do nothing. The Homebrew tap
+   is updated by hand from the release assets (§4.5) [R22].
 4. Every release job can be re-run after a partial failure without manual cleanup.
-5. No new runtime dependencies. `pip-audit` and `zizmor` are exact pins in the `ci` dependency
-   group (a non-default group, so `uv sync` never installs it), hash-locked in `uv.lock`, bumped by
-   Dependabot, and run with `uv run --locked --only-group ci` (issue #38). `pip-licenses` runs
-   through `uvx` at an exact version: installed in the project environment it would audit itself.
+5. No new runtime dependencies. `pip-audit`, `zizmor`, and `cyclonedx-bom` are exact pins in the
+   `ci` dependency group (a non-default group, so `uv sync` never installs it), hash-locked in
+   `uv.lock`, bumped by Dependabot, and run with `uv run --locked --only-group ci` (issue #38).
+   `pip-licenses` runs through `uvx` at an exact version: installed in the project environment it
+   would audit itself.
 
 **Out of scope (deliberately):** CodeQL, OpenSSF Scorecard, caching the model in e2e, e2e on
 every PR or every OS, Homebrew bottles, an automated tap PR [R22], required PR approvals (a sole
@@ -46,7 +47,7 @@ updates become a burden.
 | Supply-chain depth | Lean: audit, license gate, workflow lint, SBOM, build provenance, PyPI attestations | Meets the global `CLAUDE.md` §6; GPL-3.0 compatibility is a hard constraint, so a license gate is not optional |
 | `requirements.lock` | Generated in the release job and attached to the GitHub Release; not committed | A committed derived file would turn every Dependabot `uv.lock` PR red |
 | Versioning | python-semantic-release (PSR), one local `version` run on `release/*` and `hotfix/*` branches; never tags [R18] | Versions and `CHANGELOG.md` follow Conventional Commits; tagging is left to the release workflow |
-| Release trigger | Push to `main`, skipped when the version is already tagged | Only reviewed release and hotfix merges reach `main`; no manual tag step; re-runs are harmless |
+| Release trigger | Push to `main`, but only a merged `release/*` or `hotfix/*` PR with an untagged version | The check reads the merged PR head branch; no manual tag step; re-runs and other main merges are harmless |
 | Signing [R17] | Keep both PEP 740 attestations and GitHub build provenance | PEP 740 covers PyPI files only; the formula downloads `requirements.lock` from the GitHub Release, which only build provenance lets anyone verify |
 | Homebrew tap [R22] | Updated by hand with `render.sh` from the release assets; no release job, no tap token | One formula, a few releases a year; removes a job, an environment, a secret, and its expiry |
 
@@ -162,13 +163,17 @@ build_command = "uv lock --upgrade-package lectr && git add uv.lock"
 match = "^(release|hotfix)/.+$"
 prerelease = false
 
+[tool.semantic_release.changelog]
+mode = "init"
+
 [tool.semantic_release.changelog.default_templates]
 mask_initial_release = false
 ```
 
 `commit_message` keeps PSR's commit a Conventional Commit (the default is not one) [R11];
 `build_command` re-locks inside the PSR run, as in PSR's uv guide, so the version bump and
-`uv.lock` land in one commit [R18]; `mask_initial_release = false` because the default first
+`uv.lock` land in one commit [R18]; `mode = "init"` rebuilds the changelog so a same-version hotfix
+recovery includes its new fixes; `mask_initial_release = false` because the default first
 changelog says only "Initial Release". PSR runs as
 `uvx --from python-semantic-release==10.7.0 semantic-release`. It is a maintainer tool, not a
 dependency. Release runbook (CONTRIBUTING) [R18]:
@@ -186,19 +191,22 @@ dependency. Release runbook (CONTRIBUTING) [R18]:
 
 ### 4.4 Release (`.github/workflows/release.yml`; replaces v1 plan Task 16's workflow)
 
-Trigger: `push` to `main`. Top-level `permissions: {}`; each job requests only what it needs.
+Trigger: `push` to `main`. Top-level `permissions: {}`; each job requests only what it needs. The
+`check` job has `pull-requests: read` and publishes only when the merged PR head matches
+`release/*` or `hotfix/*`; other merges skip publication. Manual tags are forbidden because an
+existing tag also skips publication.
 `concurrency: {group: release, cancel-in-progress: false}` (§10) [R9]. Every action is pinned by
 full commit SHA with the version in a trailing comment. Every job that reads the repo starts with
 checkout (`persist-credentials: false`) and setup-uv [R5, R6].
 
 | Job | Needs | Timeout | Does |
 |---|---|---|---|
-| `check` | — | 5 | `v=$(uv version --short)`; `git ls-remote --exit-code --tags origin "refs/tags/v$v"` (works on a shallow checkout) [R6]; output `release=false` if the tag exists, else `release=true`, and always `version=$v`. Every later job has `if: needs.check.outputs.release == 'true'` |
+| `check` | — | 5 | `v=$(uv version --short)`; read the merged PR head with `gh api repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls`; skip non-release/hotfix branches. `git ls-remote --exit-code --tags origin "refs/tags/v$v"` then outputs `release=false` for status 0, `release=true` for status 2, and fails on every other status. Always output `version=$v`. Every later job has `if: needs.check.outputs.release == 'true'` |
 | `ci` | check | — | `uses: $/.github/workflows/ci.yml` with job `permissions: {contents: read, issues: write}` [R1]; `issues: write` is only for ci.yml's skipped `advisories-alert` job. `publish` needs `ci`, so a failing `advisories` job blocks the release (ADR-007) |
-| `build` | check | 15 | `uv build`; extract the `CHANGELOG.md` section (fail if missing); export `requirements.lock`; generate `sbom.cdx.json` with `cyclonedx-bom==7.5.0` (`cyclonedx-py environment`); smoke-test what Homebrew installs: a fresh venv, `uv pip install --require-hashes -r requirements.lock`, then `uv pip install --no-deps` the sdist, then `lectr --version`, `lectr voices`, and `import kokoro_onnx, onnxruntime` [R7]; `actions/attest` build provenance over `dist/*` and the lock, and an SBOM attestation (`id-token: write`, `attestations: write`); upload artifacts |
+| `build` | check | 15 | Disable the shared uv cache; `uv build`; extract the `CHANGELOG.md` section (fail if missing); export `requirements.lock`; generate `sbom.cdx.json` with locked `cyclonedx-bom==7.5.0` via `uv run --isolated --locked --only-group ci cyclonedx-py environment`; smoke-test what Homebrew installs: a fresh venv, `uv pip install --require-hashes -r requirements.lock`, then `uv pip install --no-deps` the sdist, then `lectr --version`, `lectr voices`, and `import kokoro_onnx, onnxruntime` [R7]; `actions/attest` build provenance over `dist/*` and the lock, and an SBOM attestation (`id-token: write`, `attestations: write`); upload artifacts |
 | `e2e` | check | 30 | `sudo apt-get install -y ffmpeg` [R5]; `uv sync --locked`; `uv run pytest -m e2e -v` |
-| `publish` | ci, build, e2e | 15 | Environment `pypi` (deployment branch `main`); `id-token: write`; download artifact; `astral-sh/attest-action` on `dist/*`; `uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*` |
-| `github-release` | check, publish | 10 | `contents: write`; download the uploaded artifacts, never re-export [R13]; if the release exists, `gh release upload … --clobber` so a half-finished upload completes on re-run [R14]; otherwise `gh release create v$v --target $GITHUB_SHA` with the extracted notes, attaching `dist/*`, `requirements.lock`, `sbom.cdx.json` |
+| `publish` | ci, build, e2e | 15 | Environment `pypi` (deployment branch `main`); `id-token: write`; disable the shared uv cache; download artifact; `astral-sh/attest-action` on `dist/*`; `uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*` |
+| `github-release` | check, publish | 10 | `contents: write`; download the uploaded artifacts, never re-export [R13]; if the release exists, `gh release upload … --clobber` followed by `gh release edit … --draft=false` so an interrupted draft is published and tagged on re-run [R14]; otherwise `gh release create v$v --target $GITHUB_SHA` with the extracted notes, attaching `dist/*`, `requirements.lock`, `sbom.cdx.json` |
 
 Values from contexts reach `run:` steps only through `env:`, never inline `${{ }}`. There is no
 `homebrew` job [R22].
@@ -227,7 +235,7 @@ attested assets [R13].
 
 | Failure | Behavior | Recovery |
 |---|---|---|
-| CI red on the merge commit | `publish` never runs; no tag | Fix via `hotfix/next`. PSR computes from the last *tag*, so the hotfix may produce the same `X.Y.Z` again; the Task 16 dry run checks that `CHANGELOG.md` keeps one section for it [R8] |
+| CI red on the merge commit | `publish` never runs; no tag | Fix via `hotfix/next`. PSR computes from the last *tag*, so the hotfix may produce the same `X.Y.Z` again; changelog `mode = "init"` rebuilds one complete section including the recovery fixes [R8] |
 | `publish` fails | Nothing public changed | Re-run failed jobs |
 | `github-release` fails after PyPI publish | PyPI has the version; no tag yet, so `check` still says `release=true` | **Re-run failed jobs only.** A full re-run rebuilds `dist/`, and PyPI never accepts a different file under a filename it already has [R8] |
 | Bad release shipped | — | Yank on pypi.org, revert the tap formula, ship a hotfix with the next patch version |

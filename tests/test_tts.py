@@ -1,9 +1,12 @@
+import builtins
 import hashlib
 import http.client
 import io
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
@@ -226,6 +229,52 @@ class FakeKokoro:
     def create(self, text: str, **kwargs: Any) -> tuple[Any, int]:
         self.calls.append({"text": text, **kwargs})
         return np.ones(10, dtype=np.float32), self.rate
+
+
+def test_synthesizer_disables_onnxruntime_telemetry_before_import(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.delenv("ORT_DISABLE_TELEMETRY", raising=False)
+    real_import = builtins.__import__
+
+    def checked_import(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "kokoro_onnx":
+            assert os.environ["ORT_DISABLE_TELEMETRY"] == "1"
+            return SimpleNamespace(Kokoro=FakeKokoro)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", checked_import)
+    tts.KokoroSynthesizer(tmp_path / "m", tmp_path / "v", "af_heart", 1.0)
+
+
+def test_synthesizer_disables_runtime_events_before_session(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    events: list[str] = []
+    real_import = builtins.__import__
+
+    class OrderedKokoro(FakeKokoro):
+        def __init__(self, model_path: str, voices_path: str) -> None:
+            events.append("session")
+            super().__init__(model_path, voices_path)
+
+    def disable_telemetry_events() -> None:
+        events.append("disable")
+
+    def checked_import(name: str, *args: Any, **kwargs: Any) -> Any:
+        if name == "kokoro_onnx":
+            return SimpleNamespace(Kokoro=OrderedKokoro)
+        return real_import(name, *args, **kwargs)
+
+    def import_runtime(name: str) -> Any:
+        assert name == "onnxruntime"
+        return SimpleNamespace(disable_telemetry_events=disable_telemetry_events)
+
+    monkeypatch.setattr(builtins, "__import__", checked_import)
+    monkeypatch.setattr(tts.importlib, "import_module", import_runtime)
+    tts.KokoroSynthesizer(tmp_path / "m", tmp_path / "v", "af_heart", 1.0)
+
+    assert events == ["disable", "session"]
 
 
 def test_synthesizer_uses_voice_speed_and_accent(
