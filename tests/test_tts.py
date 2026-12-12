@@ -131,6 +131,58 @@ def test_concurrent_downloads_use_independent_temp_files(tmp_path: Path) -> None
     assert list(tmp_path.iterdir()) == [target]
 
 
+def test_concurrent_rename_accepts_verified_winning_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    data = CONTENT[tts.MODEL_FILE]
+    target = tmp_path / tts.MODEL_FILE
+
+    def opener(url: str) -> FakeResponse:
+        return FakeResponse(data)
+
+    def competing_replace(source: Path, destination: Path) -> None:
+        destination.write_bytes(data)
+        raise PermissionError("Access is denied")
+
+    monkeypatch.setattr(tts.os, "replace", competing_replace)
+    tts._download(
+        f"{tts.MODEL_RELEASE_URL}/{tts.MODEL_FILE}",
+        target,
+        hashlib.sha256(data).hexdigest(),
+        opener,
+        None,
+    )
+
+    assert target.read_bytes() == data
+    assert list(tmp_path.iterdir()) == [target]
+
+
+def test_rename_failure_does_not_accept_unverified_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    data = CONTENT[tts.MODEL_FILE]
+    target = tmp_path / tts.MODEL_FILE
+
+    def opener(url: str) -> FakeResponse:
+        return FakeResponse(data)
+
+    def failed_replace(source: Path, destination: Path) -> None:
+        destination.write_bytes(b"unverified")
+        raise PermissionError("Access is denied")
+
+    monkeypatch.setattr(tts.os, "replace", failed_replace)
+    with pytest.raises(PermissionError, match="Access is denied"):
+        tts._download(
+            f"{tts.MODEL_RELEASE_URL}/{tts.MODEL_FILE}",
+            target,
+            hashlib.sha256(data).hexdigest(),
+            opener,
+            None,
+        )
+
+    assert not list(tmp_path.glob("*.part"))
+
+
 @pytest.mark.usefixtures("pinned")
 def test_checksum_mismatch_deletes_download(tmp_path: Path) -> None:
     tampered = {**CONTENT, tts.MODEL_FILE: b"tampered"}
