@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** readers/plain, read_book
+
+**Summary:**
+TXT/Markdown readers with conservative chapter-heading detection and cp1252 fallback; central cleanup in `read_book`.
+
+**Rationale:**
+Rejects prose that merely starts with "Chapter"/"Part"; one cleanup path for every format.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix
