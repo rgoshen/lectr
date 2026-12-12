@@ -1,7 +1,9 @@
 """Kokoro model files and speech synthesis."""
 
 import hashlib
+import http.client
 import os
+import tempfile
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
@@ -67,14 +69,22 @@ def _open(url: str) -> Any:
     return urllib.request.urlopen(url, timeout=60)
 
 
+def _matches_checksum(path: Path, digest: str) -> bool:
+    sha = hashlib.sha256()
+    with path.open("rb") as file:
+        while chunk := file.read(1 << 20):
+            sha.update(chunk)
+    return sha.hexdigest() == digest
+
+
 def ensure_model(
     model_dir: Path, *, opener: Callable[[str], Any] = _open, progress: Progress | None = None
 ) -> tuple[Path, Path]:
-    """Download any missing model file, verifying its SHA-256 before it is used."""
+    """Download missing or invalid model files, verifying SHA-256 before use."""
     model_dir.mkdir(parents=True, exist_ok=True)
     for name, digest in MODEL_FILES.items():
         target = model_dir / name
-        if not target.exists():
+        if not target.exists() or not _matches_checksum(target, digest):
             _download(f"{MODEL_RELEASE_URL}/{name}", target, digest, opener, progress)
     return model_dir / MODEL_FILE, model_dir / VOICES_FILE
 
@@ -86,29 +96,33 @@ def _download(
     opener: Callable[[str], Any],
     progress: Progress | None,
 ) -> None:
-    partial = target.with_name(target.name + ".part")
-    sha = hashlib.sha256()
+    fd, partial_name = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".part", dir=target.parent
+    )
+    partial = Path(partial_name)
     try:
-        with opener(url) as response, partial.open("wb") as out:
-            total = int(response.headers.get("Content-Length") or 0)
-            done = 0
-            while chunk := response.read(1 << 20):
-                sha.update(chunk)
-                out.write(chunk)
-                done += len(chunk)
-                if progress is not None:
-                    progress(target.name, done, total)
-    except OSError as exc:
+        sha = hashlib.sha256()
+        try:
+            with os.fdopen(fd, "wb") as out, opener(url) as response:
+                total = int(response.headers.get("Content-Length") or 0)
+                done = 0
+                while chunk := response.read(1 << 20):
+                    sha.update(chunk)
+                    out.write(chunk)
+                    done += len(chunk)
+                    if progress is not None:
+                        progress(target.name, done, total)
+        except (OSError, http.client.HTTPException) as exc:
+            raise ModelError(
+                f"Could not download {target.name}: {exc}. Connect to the internet and run "
+                f"`lectr model download`, or put the model files in {target.parent} "
+                "(see --model-dir)."
+            ) from exc
+        if sha.hexdigest() != digest:
+            raise ModelError(f"{target.name} failed its checksum and was deleted; try again.")
+        os.replace(partial, target)
+    finally:
         partial.unlink(missing_ok=True)
-        raise ModelError(
-            f"Could not download {target.name}: {exc}. Connect to the internet and run "
-            f"`lectr model download`, or put the model files in {target.parent} "
-            "(see --model-dir)."
-        ) from exc
-    if sha.hexdigest() != digest:
-        partial.unlink(missing_ok=True)
-        raise ModelError(f"{target.name} failed its checksum and was deleted; try again.")
-    os.replace(partial, target)
 
 
 class KokoroSynthesizer:
@@ -126,9 +140,15 @@ class KokoroSynthesizer:
         self._lang = "en-gb" if voice.startswith("b") else "en-us"
 
     def __call__(self, text: str) -> Audio:
-        samples, rate = self._kokoro.create(
-            text, voice=self._voice, speed=self._speed, lang=self._lang
-        )
+        text = text.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
+        try:
+            samples, rate = self._kokoro.create(
+                text, voice=self._voice, speed=self._speed, lang=self._lang
+            )
+        except ValueError as exc:
+            if str(exc) != "Nothing to synthesize":
+                raise
+            return np.empty(0, dtype=np.float32)
         if rate != SAMPLE_RATE:
             raise ModelError(f"Model returned {rate} Hz audio; expected {SAMPLE_RATE} Hz.")
         return samples

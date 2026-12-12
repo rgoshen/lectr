@@ -1,5 +1,8 @@
 import hashlib
+import http.client
 import io
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +19,28 @@ class FakeResponse(io.BytesIO):
     def __init__(self, data: bytes) -> None:
         super().__init__(data)
         self.headers = {"Content-Length": str(len(data))}
+
+
+class BlockingResponse(FakeResponse):
+    def __init__(self, data: bytes, barrier: threading.Barrier) -> None:
+        super().__init__(data)
+        self.barrier = barrier
+
+    def read(self, size: int = -1) -> bytes:
+        self.barrier.wait(timeout=5)
+        return super().read(size)
+
+
+class IncompleteReadResponse(FakeResponse):
+    def __init__(self, data: bytes) -> None:
+        super().__init__(data)
+        self.reads = 0
+
+    def read(self, size: int = -1) -> bytes:
+        self.reads += 1
+        if self.reads == 1:
+            return super().read(3)
+        raise http.client.IncompleteRead(b"")
 
 
 @pytest.fixture
@@ -67,6 +92,46 @@ def test_existing_files_are_not_downloaded(tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("pinned")
+def test_existing_checksum_mismatch_is_downloaded_again(tmp_path: Path) -> None:
+    (tmp_path / tts.MODEL_FILE).write_bytes(b"old-model")
+    (tmp_path / tts.VOICES_FILE).write_bytes(CONTENT[tts.VOICES_FILE])
+    calls: list[str] = []
+
+    model, voices = tts.ensure_model(tmp_path, opener=opener_for(CONTENT, calls))
+
+    assert model.read_bytes() == CONTENT[tts.MODEL_FILE]
+    assert voices.read_bytes() == CONTENT[tts.VOICES_FILE]
+    assert calls == [f"{tts.MODEL_RELEASE_URL}/{tts.MODEL_FILE}"]
+
+
+def test_concurrent_downloads_use_independent_temp_files(tmp_path: Path) -> None:
+    barrier = threading.Barrier(2)
+    data = CONTENT[tts.MODEL_FILE]
+    target = tmp_path / tts.MODEL_FILE
+
+    def opener(url: str) -> BlockingResponse:
+        return BlockingResponse(data, barrier)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        downloads = [
+            pool.submit(
+                tts._download,
+                f"{tts.MODEL_RELEASE_URL}/{tts.MODEL_FILE}",
+                target,
+                hashlib.sha256(data).hexdigest(),
+                opener,
+                None,
+            )
+            for _ in range(2)
+        ]
+        for download in downloads:
+            download.result()
+
+    assert target.read_bytes() == data
+    assert list(tmp_path.iterdir()) == [target]
+
+
+@pytest.mark.usefixtures("pinned")
 def test_checksum_mismatch_deletes_download(tmp_path: Path) -> None:
     tampered = {**CONTENT, tts.MODEL_FILE: b"tampered"}
     with pytest.raises(ModelError, match="checksum"):
@@ -82,6 +147,16 @@ def test_network_failure_explains_offline_options(tmp_path: Path) -> None:
 
     with pytest.raises(ModelError, match="lectr model download"):
         tts.ensure_model(tmp_path, opener=offline)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.usefixtures("pinned")
+def test_incomplete_read_explains_offline_options(tmp_path: Path) -> None:
+    def interrupted(url: str) -> IncompleteReadResponse:
+        return IncompleteReadResponse(CONTENT[tts.MODEL_FILE])
+
+    with pytest.raises(ModelError, match="lectr model download"):
+        tts.ensure_model(tmp_path, opener=interrupted)
     assert not list(tmp_path.iterdir())
 
 
@@ -110,6 +185,49 @@ def test_synthesizer_uses_voice_speed_and_accent(
     assert FakeKokoro.instance.calls == [
         {"text": "Hello.", "voice": "bf_emma", "speed": 1.2, "lang": "en-gb"}
     ]
+
+
+def test_synthesizer_removes_nuls_and_surrogates(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("kokoro_onnx.Kokoro", FakeKokoro)
+    synth = tts.KokoroSynthesizer(tmp_path / "m", tmp_path / "v", "af_heart", 1.0)
+
+    synth("A\x00B\ud800C\udfffD")
+
+    assert FakeKokoro.instance.calls[0]["text"] == "ABCD"
+
+
+def test_synthesizer_returns_empty_audio_when_nothing_is_speakable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("kokoro_onnx.Kokoro", FakeKokoro)
+
+    def nothing_to_synthesize(self: FakeKokoro, text: str, **kwargs: Any) -> tuple[Any, int]:
+        raise ValueError("Nothing to synthesize")
+
+    monkeypatch.setattr(FakeKokoro, "create", nothing_to_synthesize)
+    synth = tts.KokoroSynthesizer(tmp_path / "m", tmp_path / "v", "af_heart", 1.0)
+
+    samples = synth("---")
+
+    assert samples.dtype == np.float32
+    assert samples.size == 0
+
+
+def test_synthesizer_preserves_other_value_errors(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("kokoro_onnx.Kokoro", FakeKokoro)
+
+    def invalid_speed(self: FakeKokoro, text: str, **kwargs: Any) -> tuple[Any, int]:
+        raise ValueError("Speed must be between 0.5 and 2.0")
+
+    monkeypatch.setattr(FakeKokoro, "create", invalid_speed)
+    synth = tts.KokoroSynthesizer(tmp_path / "m", tmp_path / "v", "af_heart", 1.0)
+
+    with pytest.raises(ValueError, match="Speed must be"):
+        synth("Hello.")
 
 
 def test_synthesizer_rejects_unknown_voice(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
