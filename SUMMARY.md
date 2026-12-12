@@ -176,6 +176,22 @@ PR #54 disclosed the default telemetry behavior and deferred this code change to
 - PR: GH-54
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
 
+## [2026-12-12 14:24] Commit Summary
+
+**Change Type:** Feature
+**Scope:** release, Homebrew
+
+**Summary:**
+Release on merge to `main` (skipped when the version is tagged) → reusable CI + sdist-from-lock smoke test + real-model e2e → PyPI via trusted publishing with PEP 740 attestations → tag and GitHub Release with `requirements.lock`, CycloneDX SBOM, build provenance; Homebrew tap updated by hand from the release assets; formula installs the hash-pinned lock from the release asset; ADR-006; release runbook.
+
+**Rationale:**
+Only reviewed GitFlow merges publish, PyPI versions are append-only so CI must gate publishing, and every job can be re-run.
+
+**References:**
+- Spec: docs/specs/2026-10-02-devops-design.md §4.3–§4.5
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 16)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix

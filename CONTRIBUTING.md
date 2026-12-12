@@ -119,6 +119,49 @@ against the default branch `main` (unverified). If one does, close it and redo t
 `chore/` or `bugfix/` branch from `develop`, because only `release/*` and `hotfix/*` merge
 into `main`.
 
+## Releasing (maintainer)
+
+Merging a `release/*` or `hotfix/*` branch into `main` publishes the release
+(`.github/workflows/release.yml`). Versions and `CHANGELOG.md` come from python-semantic-release:
+
+```bash
+psr() { uvx --from python-semantic-release==10.7.0 semantic-release "$@"; }
+
+git switch develop && git pull --ff-only
+git switch -c release/next
+v=$(psr version --print)        # next version from tags and commits
+git describe --tags --abbrev=0  # if this prints "v$v", nothing is releasable: stop here
+# prepend the SUMMARY.md entry for v$v, then:
+git add SUMMARY.md && git commit -m "docs(release): summary for v$v"
+psr version --no-tag --no-push --no-vcs-release   # stamps pyproject.toml, re-locks, writes CHANGELOG.md, commits
+git push -u origin release/next
+gh pr create --base main --title "chore(release): v$v" --body "Release v$v"
+```
+
+After it merges (merge commit) and the Release workflow finishes, bring `main` back into
+`develop` with `gh pr create --base develop --head main --title "chore: merge main into develop"`.
+Hotfixes: the same steps on `hotfix/next` branched from `main`.
+
+**Homebrew tap** (after the GitHub Release exists):
+
+```bash
+cd "$(mktemp -d)"
+gh release download "v$v" --repo rgoshen/lectr -p "lectr-$v.tar.gz" -p requirements.lock
+"$OLDPWD/packaging/homebrew/render.sh" "$v" "lectr-$v.tar.gz" requirements.lock > lectr.rb
+gh repo clone rgoshen/homebrew-tap tap && cd tap && git switch -c "lectr-$v"
+mkdir -p Formula && cp ../lectr.rb Formula/lectr.rb
+git add Formula/lectr.rb && git commit -m "lectr $v" && git push -u origin "lectr-$v"
+gh pr create --title "lectr $v" --body "Formula update for lectr $v."
+```
+
+Merge the tap PR, then confirm with `brew install rgoshen/tap/lectr && brew test lectr`; if it fails, revert the tap commit.
+
+**If a release job fails**, use **Re-run failed jobs** only. A full re-run rebuilds the sdist,
+and PyPI never accepts a different file under a filename it already has.
+
+**To roll back a bad release**: yank it on pypi.org (Manage project → Releases), revert the tap
+formula, and ship a `hotfix/*` with the next patch version. Versions are never re-used.
+
 ## Reporting Issues
 
 - Search existing issues first.

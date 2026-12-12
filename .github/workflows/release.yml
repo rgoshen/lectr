@@ -1,0 +1,182 @@
+name: Release
+
+# Runs on every merge to main. Only release/* and hotfix/* branches merge into main, and a run
+# whose pyproject version is already tagged does nothing, so re-runs and back-merges are safe.
+# Actions are pinned by commit SHA here because these jobs hold id-token and contents-write tokens.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Never cancel a release halfway; a second merge waits for the first to finish.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - id: check
+        name: Is this version already released?
+        run: |
+          version="$(uv version --short)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v${version}" > /dev/null; then
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "v${version} is already tagged; nothing to release."
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Waits for every ci.yml job, `advisories` included: a failing pip-audit fails this call, and
+  # `publish` needs it, so a known-vulnerable dependency cannot reach PyPI (ADR-007). issues: write
+  # is only for ci.yml's `advisories-alert` job, which is skipped here, but a called workflow cannot
+  # request more than its caller grants.
+  ci:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    permissions:
+      contents: read
+      issues: write
+    uses: $/.github/workflows/ci.yml
+
+  build:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          python-version: "3.13"
+      - run: uv build
+      - name: Release notes from CHANGELOG.md
+        run: |
+          mkdir -p notes
+          awk -v h="## v${VERSION} " 'index($0,h)==1{f=1;next} f&&/^## v[0-9]/{exit} f' \
+            CHANGELOG.md > notes/notes.md
+          test -s notes/notes.md || { echo "CHANGELOG.md has no section for v${VERSION}"; exit 1; }
+      - name: requirements.lock and SBOM
+        run: |
+          mkdir -p assets
+          uv export --no-dev --no-emit-project --locked --format requirements-txt \
+            --output-file assets/requirements.lock
+          uv sync --locked --no-dev
+          uvx --from cyclonedx-bom==7.5.0 cyclonedx-py environment --pyproject pyproject.toml \
+            --mc-type application --output-reproducible -o assets/sbom.cdx.json .venv/bin/python
+      # Install exactly what the Homebrew formula installs: the hash-pinned lock, then the sdist
+      # without dependencies. A uvx wheel test would resolve fresh versions from PyPI instead [R7].
+      - name: Smoke-test the sdist with requirements.lock
+        run: |
+          smoke="$RUNNER_TEMP/smoke"
+          uv venv "$smoke"
+          uv pip install --python "$smoke/bin/python" --require-hashes -r assets/requirements.lock
+          uv pip install --python "$smoke/bin/python" --no-deps "dist/lectr-${VERSION}.tar.gz"
+          "$smoke/bin/lectr" --version
+          "$smoke/bin/lectr" voices > /dev/null
+          "$smoke/bin/python" -c "import kokoro_onnx, onnxruntime"
+      - name: Build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: |
+            dist/*
+            assets/requirements.lock
+      - name: SBOM attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: dist/*
+          sbom-path: assets/sbom.cdx.json
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: assets
+          path: assets/
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: notes
+          path: notes/
+
+  e2e:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: uv sync --locked
+      - run: uv run pytest -m e2e -v
+
+  publish:
+    needs: [ci, build, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/lectr/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          name: dist
+          path: dist/
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+      - name: PEP 740 attestations
+        uses: astral-sh/attest-action@f589a42a7efb6fe400b4f400de60b4bc90390027  # v0.0.6
+      # --check-url skips files PyPI already has, so "Re-run failed jobs" is safe.
+      - run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*
+
+  github-release:
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
+        with:
+          path: artifacts/
+      - name: Tag and GitHub Release
+        run: |
+          if gh release view "v${VERSION}" > /dev/null 2>&1; then
+            gh release upload "v${VERSION}" artifacts/dist/* artifacts/assets/* --clobber
+          else
+            gh release create "v${VERSION}" --target "$GITHUB_SHA" --title "v${VERSION}" \
+              --notes-file artifacts/notes/notes.md artifacts/dist/* artifacts/assets/*
+          fi
