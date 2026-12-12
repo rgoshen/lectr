@@ -1,5 +1,42 @@
 # Summary
 
+## [2026-12-12 14:59] Commit Summary
+
+**Change Type:** Tests
+**Scope:** config
+
+**Summary:**
+Scoped the unknown `~user` expansion regression to POSIX platforms.
+
+**Rationale:**
+Windows does not raise `RuntimeError` for the tested unknown-user form, while the review-reported crash occurs on macOS and Linux. The production `RuntimeError` conversion remains cross-platform; only the platform-specific fixture changed.
+
+**Bug Fix Context:**
+PR #61 Windows CI failed because the new regression expected an exception that Windows `Path.expanduser` does not raise. All 73 tests, the 94.33% coverage result, Ruff, formatting, and strict mypy passed locally after the fixture correction.
+
+**References:**
+- PR: GH-61
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
+## [2026-12-12 14:57] Commit Summary
+
+**Change Type:** Fix
+**Scope:** config, configuration documentation
+
+**Summary:**
+Converted UTF-8 decoding, impossible YAML dates, and unknown `~user` expansion failures into `ConfigError`; preserved config symlinks during atomic saves; anchored relative YAML folder paths to the config file's directory; made saved paths absolute; and documented the distinction from cwd-relative command-line paths.
+
+**Rationale:**
+Configuration errors should name the file or setting without raw tracebacks, saving must not break dotfile symlinks, and global user configuration must resolve folders consistently regardless of where lectr runs.
+
+**Bug Fix Context:**
+PR #61 review identified four configuration failure modes. The maintainer selected config-directory anchoring for relative YAML paths. Added regressions for UTF-16, cp1252, impossible dates, unknown users, symlinks, file-vs-flag path semantics, and absolute saves; each failed before its fix. All 73 tests, the 94.33% coverage result, Ruff, formatting, and strict mypy passed afterward. The symlink test skips Windows when symlink privileges are unavailable.
+
+**References:**
+- PR: GH-61
+- Spec: docs/specs/2026-09-26-lectr-design.md section 3
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
 ## [2026-12-12 15:13] Commit Summary
 
 **Change Type:** Fix
@@ -52,6 +89,21 @@ Rejects prose that merely starts with "Chapter"/"Part"; one cleanup path for eve
 **References:**
 - TODO.md: lectr v1
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** config
+
+**Summary:**
+`Settings`, per-key validation, YAML load/save (safe_load, atomic write), flag > file > default with source tracking.
+
+**Rationale:**
+One validator set shared by file, flags, and wizard.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
 
 ## [2026-12-12 14:02] Commit Summary
 

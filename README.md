@@ -96,6 +96,10 @@ keep_cache: false
 overwrite: false
 ```
 
+Relative folder paths in `config.yaml` are resolved from the config file's directory. Relative
+command-line paths stay relative to the current working directory, and the wizard saves paths
+as absolute paths.
+
 ## Architecture
 
 A three-stage pipeline; each stage is a single module that can be tested on its own.

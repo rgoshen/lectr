@@ -139,6 +139,7 @@ overwrite: false
 - Loaded with `yaml.safe_load` only.
 - Unknown keys → error naming the key. Invalid values → error naming key, value, and allowed range.
 - `~` is expanded in path values.
+- Relative `output_dir`, `cache_dir`, and `model_dir` values in the file are resolved from the config file's directory; relative command-line paths stay relative to the current working directory. Saved settings contain absolute paths.
 
 ### Wizard (`lectr setup`)
 
