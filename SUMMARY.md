@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-12 15:13] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/plain, Markdown title specification
+
+**Summary:**
+Added UTF-16 BOM and mostly-UTF-8 recovery, expanded and bounded TXT chapter detection, folded repeated contents blocks into front matter, removed plain-text scene breaks, hardened Markdown front matter/fences/headings/comments, protected inline code and backslash escapes, corrected list/link/entity/blockquote/emphasis cleanup, and used a top-level heading as the book title only when it is unique.
+
+**Rationale:**
+Readers must preserve prose and Unicode while recognizing real structure; malformed or uncommon markup must not delete narration, create phantom chapters, leak URLs or markup into speech, or name chapter-based books after their first chapter.
+
+**Bug Fix Context:**
+PR #62 review identified 25 reader failure modes. Added 26 focused regressions across TXT decoding, chapter boundaries, contents detection, Markdown structure, and inline markup; all new cases failed before their fixes. The complete 87-test suite, 98.31% coverage result, Ruff, formatting, and strict mypy passed afterward. No external book fixtures were added.
+
+**References:**
+- PR: GH-62
+- Spec: docs/specs/2026-09-26-lectr-design.md section 4
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
 ## [2026-12-12 14:26] Commit Summary
 
 **Change Type:** Fix
