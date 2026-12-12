@@ -1,7 +1,7 @@
 name: Release
 
-# Runs on every merge to main. Only release/* and hotfix/* branches merge into main, and a run
-# whose pyproject version is already tagged does nothing, so re-runs and back-merges are safe.
+# Runs on every merge to main. The check job publishes only for a merged release/* or hotfix/*
+# PR whose pyproject version is not already tagged, so re-runs and other main merges are safe.
 # Actions are pinned by commit SHA here because these jobs hold id-token and contents-write tokens.
 on:
   push:
@@ -20,6 +20,9 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
     outputs:
       release: ${{ steps.check.outputs.release }}
       version: ${{ steps.check.outputs.version }}
@@ -29,16 +32,29 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
       - id: check
-        name: Is this version already released?
+        name: Is this an unreleased release-branch merge?
         run: |
           version="$(uv version --short)"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/v${version}" > /dev/null; then
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            echo "v${version} is already tagged; nothing to release."
-          else
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          fi
+          branch="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].head.ref // ""')"
+          case "$branch" in
+            release/*|hotfix/*) ;;
+            *)
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              echo "Not a release/* or hotfix/* merge; nothing to release."
+              exit 0
+              ;;
+          esac
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/v${version}" > /dev/null || status=$?
+          case "$status" in
+            0)
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              echo "v${version} is already tagged; nothing to release."
+              ;;
+            2) echo "release=true" >> "$GITHUB_OUTPUT" ;;  # no matching tag
+            *) echo "git ls-remote failed with exit ${status}"; exit 1 ;;
+          esac
 
   # Waits for every ci.yml job, `advisories` included: a failing pip-audit fails this call, and
   # `publish` needs it, so a known-vulnerable dependency cannot reach PyPI (ADR-007). issues: write
@@ -70,6 +86,7 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
         with:
           python-version: "3.13"
+          enable-cache: false
       - run: uv build
       - name: Release notes from CHANGELOG.md
         run: |
@@ -83,7 +100,7 @@ jobs:
           uv export --no-dev --no-emit-project --locked --format requirements-txt \
             --output-file assets/requirements.lock
           uv sync --locked --no-dev
-          uvx --from cyclonedx-bom==7.5.0 cyclonedx-py environment --pyproject pyproject.toml \
+          uv run --isolated --locked --only-group ci cyclonedx-py environment --pyproject pyproject.toml \
             --mc-type application --output-reproducible -o assets/sbom.cdx.json .venv/bin/python
       # Install exactly what the Homebrew formula installs: the hash-pinned lock, then the sdist
       # without dependencies. A uvx wheel test would resolve fresh versions from PyPI instead [R7].
@@ -153,6 +170,8 @@ jobs:
           name: dist
           path: dist/
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          enable-cache: false
       - name: PEP 740 attestations
         uses: astral-sh/attest-action@f589a42a7efb6fe400b4f400de60b4bc90390027  # v0.0.6
       # --check-url skips files PyPI already has, so "Re-run failed jobs" is safe.
@@ -176,6 +195,8 @@ jobs:
         run: |
           if gh release view "v${VERSION}" > /dev/null 2>&1; then
             gh release upload "v${VERSION}" artifacts/dist/* artifacts/assets/* --clobber
+            # An interrupted `gh release create` leaves a draft; publishing it creates the tag.
+            gh release edit "v${VERSION}" --draft=false
           else
             gh release create "v${VERSION}" --target "$GITHUB_SHA" --title "v${VERSION}" \
               --notes-file artifacts/notes/notes.md artifacts/dist/* artifacts/assets/*

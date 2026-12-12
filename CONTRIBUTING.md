@@ -122,7 +122,9 @@ into `main`.
 ## Releasing (maintainer)
 
 Merging a `release/*` or `hotfix/*` branch into `main` publishes the release
-(`.github/workflows/release.yml`). Versions and `CHANGELOG.md` come from python-semantic-release:
+(`.github/workflows/release.yml`). Versions and `CHANGELOG.md` come from python-semantic-release.
+The Release workflow creates the tag and GitHub Release. **Do not tag by hand**: a tag that exists
+before the workflow's check makes it skip publication. Other merges into `main` do not publish.
 
 ```bash
 psr() { uvx --from python-semantic-release==10.7.0 semantic-release "$@"; }

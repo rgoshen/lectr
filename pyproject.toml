@@ -41,6 +41,7 @@ dev = [
 # Not a default group, so `uv sync` and the four test runners never install it. ci.yml runs these
 # with `uv run --only-group ci`, which hash-pins them in uv.lock and lets Dependabot bump them.
 ci = [
+    "cyclonedx-bom==7.5.0",
     "pip-audit==2.10.1",
     "zizmor==1.33.1",
 ]
@@ -103,6 +104,9 @@ build_command = "uv lock --upgrade-package lectr && git add uv.lock"
 [tool.semantic_release.branches.release]
 match = "^(release|hotfix)/.+$"
 prerelease = false
+
+[tool.semantic_release.changelog]
+mode = "init"
 
 [tool.semantic_release.changelog.default_templates]
 mask_initial_release = false
