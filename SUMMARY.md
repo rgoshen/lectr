@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-12 15:21] Commit Summary
+
+**Change Type:** CI
+**Scope:** release workflow, supply chain, release documentation
+
+**Summary:**
+Restricted publication to merged release/hotfix PRs, distinguished missing tags from remote failures, published interrupted draft releases on recovery, disabled build/publish uv caches, hash-locked CycloneDX and its transitive dependencies in the CI group, rebuilt changelogs for same-version hotfix recovery, and prohibited manual tags in contributor guidance.
+
+**Rationale:**
+Only reviewed release branches may publish, partial failures must be recoverable without silently skipping tags or overwriting released assets, and release signing/publishing must use isolated hash-pinned tooling with documentation that matches the workflow.
+
+**Bug Fix Context:**
+PR #63 review identified seven release automation gaps. Updated the DevOps spec alongside the workflow, AGENTS.md, CLAUDE.md, and CONTRIBUTING.md. YAML/config assertions passed, Zizmor reported no findings, `uv lock --check` passed, and the actual isolated CycloneDX environment command produced a nonempty SBOM. All 50 tests, the 98.01% coverage result, Ruff, formatting, and strict mypy passed. No release was executed.
+
+**References:**
+- PR: GH-63
+- Spec: docs/specs/2026-10-02-devops-design.md sections 1, 4.3, 4.4, and 5
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 16)
+
 ## [2026-12-12 14:59] Commit Summary
 
 **Change Type:** Tests
@@ -175,6 +194,22 @@ PR #54 disclosed the default telemetry behavior and deferred this code change to
 - Issue: GH-56
 - PR: GH-54
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 14:24] Commit Summary
+
+**Change Type:** Feature
+**Scope:** release, Homebrew
+
+**Summary:**
+Release on merge to `main` (skipped when the version is tagged) → reusable CI + sdist-from-lock smoke test + real-model e2e → PyPI via trusted publishing with PEP 740 attestations → tag and GitHub Release with `requirements.lock`, CycloneDX SBOM, build provenance; Homebrew tap updated by hand from the release assets; formula installs the hash-pinned lock from the release asset; ADR-006; release runbook.
+
+**Rationale:**
+Only reviewed GitFlow merges publish, PyPI versions are append-only so CI must gate publishing, and every job can be re-run.
+
+**References:**
+- Spec: docs/specs/2026-10-02-devops-design.md §4.3–§4.5
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 16)
 
 ## [2026-12-12 14:02] Commit Summary
 

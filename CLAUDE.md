@@ -80,8 +80,9 @@ read_book(path) -> Book(title, author, cover, chapters) -> pipeline: one WAV per
 ## Git workflow
 
 GitFlow with tagged releases: `feature/*` and `bugfix/*` branch from `develop` and merge back
-through a PR; only `release/*` and `hotfix/*` merge into `main` (then tag and merge back to
-`develop`). The GitHub default branch is `main`, so pass `--base develop` to `gh pr create`.
+through a PR; only `release/*` and `hotfix/*` merge into `main`. The Release workflow creates the
+tag and GitHub Release; do not tag by hand. Back-merge `main` to `develop` after the release.
+The GitHub default branch is `main`, so pass `--base develop` to `gh pr create`.
 Never rename or retarget a branch that has an open PR: renaming the head branch closes the PR and it cannot be reopened.
 Merge PRs with a merge commit, not squash or rebase — plan steps check ancestry with
 `git merge-base --is-ancestor`.
