@@ -1,5 +1,38 @@
 # Summary
 
+## [2026-12-12 13:01] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts
+
+**Summary:**
+Revalidated existing model files against their pinned SHA-256 hashes, isolated concurrent downloads in unique temporary files, converted interrupted HTTP reads to `ModelError`, sanitized NULs and surrogates before synthesis, and returned empty float32 audio for chapters with nothing speakable.
+
+**Rationale:**
+Model verification must cover manually installed and previously downloaded files, concurrent conversions must not corrupt shared downloads, and expected input or network failures must not stop conversion with raw exceptions or silently drop spoken text.
+
+**Bug Fix Context:**
+PR #52 review identified five failure modes. Added regression tests for existing-file corruption, synchronized concurrent downloads, mid-body `IncompleteRead`, ornament-only text, unrelated Kokoro `ValueError`s, and NUL/surrogate sanitization; each new failure case was observed red before its fix. The full 23-test suite, coverage gate, Ruff checks, formatting check, and strict mypy passed.
+
+**References:**
+- PR: GH-52
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 12:35] Commit Summary
+
+**Change Type:** Feature
+**Scope:** tts
+
+**Summary:**
+Verified model download (hash-pinned, atomic rename), English voice list, Kokoro wrapper with en-us/en-gb accent.
+
+**Rationale:**
+Never load unverified weights; lazy import keeps non-convert commands fast.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
 ## [2026-12-12 12:11] Commit Summary
 
 **Change Type:** Chore
