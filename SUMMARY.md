@@ -37,6 +37,22 @@ PR #52 review identified five failure modes. Added regression tests for existing
 - PR: GH-52
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
 
+## [2026-12-12 12:36] Commit Summary
+
+**Change Type:** Docs
+**Scope:** architecture, ADRs, README
+
+**Summary:**
+Added ARCHITECTURE.md; ADR-001…005; README prerequisites corrected (espeak-ng bundled, Python range, Intel Mac note), disk space and time expectations, and standard output notes.
+
+**Rationale:**
+Records decisions from brainstorming and planning verification.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 14)
+- Issue: GH-29
+
 ## [2026-12-12 12:35] Commit Summary
 
 **Change Type:** Feature
