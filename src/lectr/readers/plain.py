@@ -43,11 +43,12 @@ _MD_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
 
 
 def decode_text(data: bytes) -> str:
-    """UTF-8 (with or without BOM), else Windows-1252, which never fails with 'replace'."""
+    """Decode UTF-8 or Windows-1252 and normalize newlines for heading detection."""
     try:
-        return data.decode("utf-8-sig")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return data.decode("cp1252", errors="replace")
+        text = data.decode("cp1252", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def read_text(path: Path) -> Book:

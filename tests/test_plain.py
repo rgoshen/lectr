@@ -4,6 +4,7 @@ import pytest
 
 from lectr.errors import BookError
 from lectr.readers import read_book
+from lectr.readers.plain import decode_text
 
 
 def test_txt_splits_on_chapter_headings(tmp_path: Path) -> None:
@@ -101,3 +102,7 @@ def test_markdown_front_matter_setext_tables_and_title_markup(tmp_path: Path) ->
         ("Chapter One", "a b c d"),
         ("Second", "End."),
     ]
+
+
+def test_decode_text_normalizes_windows_newlines() -> None:
+    assert decode_text(b"one\r\ntwo\rthree\n") == "one\ntwo\nthree\n"

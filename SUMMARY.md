@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-12 14:26] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/plain
+
+**Summary:**
+Normalized CRLF and CR newlines in `decode_text` before plain-text heading and Markdown parsing, with a focused Windows-newline regression test.
+
+**Rationale:**
+Windows text fixtures use CRLF, and the heading and Markdown patterns must see consistent LF newlines before `read_book` performs shared cleanup.
+
+**Bug Fix Context:**
+PR #62 Windows CI found three reader failures while the other platforms passed. The new regression failed before the fix; all 61 tests, the 98.39% coverage result, Ruff, formatting, and strict mypy passed afterward.
+
+**References:**
+- PR: GH-62
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
+
 ## [2026-12-12 14:22] Commit Summary
 
 **Change Type:** Feature
