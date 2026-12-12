@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-12 13:22] Commit Summary
+
+**Change Type:** Fix
+**Scope:** readers/text
+
+**Summary:**
+Preserved numeric range hyphens, normalized Unicode and Latin ligatures, hardened HTML extraction for malformed superscripts and skipped elements, separated headings and additional block elements, expanded footnote and page-marker removal, preserved CDATA, normalized HTML source newlines, and improved sentence boundaries around closing quotes, titles, and initials.
+
+**Rationale:**
+Extracted text must retain the words and paragraph boundaries intended by the book without reading navigation markers or notes aloud, and long-chapter splits must not create mid-sentence narration breaks.
+
+**Bug Fix Context:**
+PR #53 review identified 14 reader failure modes. Added 13 focused regression tests covering each requested behavior and observed the new cases fail before their fixes; the complete text suite and all project gates then passed. The paragraph-pause review thread requested synthesis-side tracking instead of changing extracted text, so issue #55 records that follow-up.
+
+**References:**
+- PR: GH-53
+- Issue: GH-55
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 2)
+
 ## [2026-12-12 13:01] Commit Summary
 
 **Change Type:** Fix
@@ -32,6 +51,21 @@ Never load unverified weights; lazy import keeps non-convert commands fast.
 **References:**
 - TODO.md: lectr v1
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
+## [2026-12-12 12:35] Commit Summary
+
+**Change Type:** Feature
+**Scope:** book model, readers/text
+
+**Summary:**
+`Book`/`Chapter` and shared text cleanup + HTML extraction.
+
+**Rationale:**
+stdlib `html.parser` avoids an AGPL EPUB dependency and tolerates malformed XHTML.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 2)
 
 ## [2026-12-12 12:11] Commit Summary
 
