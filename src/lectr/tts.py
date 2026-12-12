@@ -120,7 +120,11 @@ def _download(
             ) from exc
         if sha.hexdigest() != digest:
             raise ModelError(f"{target.name} failed its checksum and was deleted; try again.")
-        os.replace(partial, target)
+        try:
+            os.replace(partial, target)
+        except OSError:
+            if not target.exists() or not _matches_checksum(target, digest):
+                raise
     finally:
         partial.unlink(missing_ok=True)
 

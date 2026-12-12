@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-12 14:02] Commit Summary
+
+**Change Type:** Fix
+**Scope:** tts model installation
+
+**Summary:**
+Handled a failed atomic model rename as successful only when another concurrent download has already installed a target with the expected pinned SHA-256. Added deterministic regressions for a verified competing winner and for an unverified target that must still propagate the rename error.
+
+**Rationale:**
+Windows can deny the second of two concurrent `os.replace` calls even though each download used an independent verified temporary file. A verified winning target already satisfies the operation's postcondition; an unverified or missing target must never silence the error.
+
+**Bug Fix Context:**
+PR #57 reported red CI after the Dependabot action update. The push run's Windows job failed with WinError 5 in the concurrent download test while the PR run on the same SHA passed, and setup-uv succeeded in both runs. The new deterministic regression reproduced the rename race before the fix. All 50 tests, the 98.01% coverage result, Ruff, formatting, and strict mypy passed locally; Windows CI remains the platform verification.
+
+**References:**
+- PR: GH-57
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
 ## [2026-12-12 13:38] Commit Summary
 
 **Change Type:** Docs
