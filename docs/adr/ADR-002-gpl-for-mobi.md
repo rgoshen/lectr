@@ -13,7 +13,7 @@ License lectr GPL-3.0-only and depend on `mobi`.
 
 ## Rationale
 
-All formats work right after install on every OS; Calibre is a large desktop app and is not a Homebrew formula on Linux. GPL does not restrict users, only redistributors of modified versions.
+All formats work right after install on every OS; Calibre is a large desktop app and is not a Homebrew formula on Linux. GPL does not restrict running lectr; anyone who redistributes it, modified or not, must pass on the license and the corresponding source.
 
 ## Consequences
 

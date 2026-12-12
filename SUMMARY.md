@@ -1,5 +1,24 @@
 # Summary
 
+## [2026-12-12 13:38] Commit Summary
+
+**Change Type:** Docs
+**Scope:** ARCHITECTURE.md, README.md, ADR-002, v1 plan Tasks 7 and 14
+
+**Summary:**
+Corrected the GPL redistribution rationale to cover modified and unmodified works, qualified network claims to disclose ONNX Runtime's default telemetry, and updated the Task 7 plan to disable that telemetry before the lazy Kokoro import with an import-order regression test. Linked issue #56 for implementation and for later restoration of the verified offline wording.
+
+**Rationale:**
+GPL sections 4 and 6 impose obligations on redistribution regardless of modification, and the locked ONNX Runtime 1.31.1 privacy notice states that official builds enable telemetry by default. Documentation must describe the current behavior rather than promising network isolation before the code change lands.
+
+**Bug Fix Context:**
+PR #54 review identified the license misstatement and unsupported offline claims. Verified the relevant LICENSE.md sections and the installed ONNX Runtime Privacy.md, then kept this PR docs-only as the reviewer requested. All nine tests, the 100% coverage gate, Ruff, formatting, and strict mypy passed.
+
+**References:**
+- PR: GH-54
+- Issue: GH-56
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Tasks 7 and 14)
+
 ## [2026-12-12 13:22] Commit Summary
 
 **Change Type:** Fix
