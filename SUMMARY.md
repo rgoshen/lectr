@@ -53,6 +53,21 @@ Rejects prose that merely starts with "Chapter"/"Part"; one cleanup path for eve
 - TODO.md: lectr v1
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 3)
 
+## [2026-12-12 14:22] Commit Summary
+
+**Change Type:** Feature
+**Scope:** config
+
+**Summary:**
+`Settings`, per-key validation, YAML load/save (safe_load, atomic write), flag > file > default with source tracking.
+
+**Rationale:**
+One validator set shared by file, flags, and wizard.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
 ## [2026-12-12 14:02] Commit Summary
 
 **Change Type:** Fix
