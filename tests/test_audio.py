@@ -1,4 +1,7 @@
+import os
+import threading
 import wave
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +38,65 @@ def test_write_wav_adds_silence_and_clips(tmp_path: Path) -> None:
     assert not list(tmp_path.glob("*.part"))
 
 
+def test_write_wav_concurrent_writers_use_independent_temp_files(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path / "001.wav"
+    barrier = threading.Barrier(2)
+    real_replace = os.replace
+
+    def synchronized_replace(source: Path, destination: Path) -> None:
+        barrier.wait(timeout=5)
+        real_replace(source, destination)
+
+    monkeypatch.setattr(audio.os, "replace", synchronized_replace)
+    samples = np.full(100, 0.5, dtype=np.float32)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        writes = [pool.submit(write_wav, path, samples, trailing_silence=0.0) for _ in range(2)]
+        for write in writes:
+            write.result()
+
+    assert wav_seconds(path) == pytest.approx(100 / 24_000)
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_write_wav_rename_race_accepts_identical_finished_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path / "001.wav"
+
+    def competing_replace(source: Path, destination: Path) -> None:
+        destination.write_bytes(source.read_bytes())
+        raise PermissionError("Access is denied")
+
+    monkeypatch.setattr(audio.os, "replace", competing_replace)
+    write_wav(path, np.ones(100, dtype=np.float32), trailing_silence=0.0)
+
+    assert wav_seconds(path) == pytest.approx(100 / 24_000)
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_write_wav_fsyncs_before_rename(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    path = tmp_path / "001.wav"
+    events: list[str] = []
+    real_fsync = os.fsync
+    real_replace = os.replace
+
+    def fsync(fd: int) -> None:
+        events.append("fsync")
+        real_fsync(fd)
+
+    def replace(source: Path, destination: Path) -> None:
+        events.append("replace")
+        real_replace(source, destination)
+
+    monkeypatch.setattr(audio.os, "fsync", fsync)
+    monkeypatch.setattr(audio.os, "replace", replace)
+    write_wav(path, np.ones(100, dtype=np.float32), trailing_silence=0.0)
+
+    assert events == ["fsync", "replace"]
+
+
 def test_plan_parts_groups_greedily() -> None:
     hour = 3600.0
     chapters = [chapter(1, hour), chapter(2, hour), chapter(3, hour)]
@@ -46,6 +108,14 @@ def test_plan_parts_groups_greedily() -> None:
 
 def test_escape_metadata() -> None:
     assert escape_metadata("a=b;c#d\\e\nf") == "a\\=b\\;c\\#d\\\\e f"
+
+
+def test_escape_metadata_removes_nuls_and_surrogates() -> None:
+    assert escape_metadata("My\x00B\ud800ook") == "MyBook"
+
+
+def test_escape_metadata_protects_a_trailing_backslash() -> None:
+    assert escape_metadata("Book\\") == "Book\\\\ "
 
 
 def test_ffmetadata_has_cumulative_chapter_times() -> None:
@@ -62,6 +132,7 @@ def test_ffmetadata_has_cumulative_chapter_times() -> None:
         ("CON", "_CON"),
         ("  .. ", "untitled"),
         ("Mr. Smith.", "Mr. Smith"),
+        ("...And Ladies of the Club", "And Ladies of the Club"),
     ],
 )
 def test_sanitize_filename(name: str, expected: str) -> None:
@@ -70,6 +141,12 @@ def test_sanitize_filename(name: str, expected: str) -> None:
 
 def test_sanitize_filename_truncates() -> None:
     assert len(sanitize_filename("x" * 500)) == 120
+
+
+def test_sanitize_filename_truncates_utf8_bytes() -> None:
+    cleaned = sanitize_filename("\u6f22" * 120)
+    assert len(cleaned.encode("utf-8")) <= 200
+    assert cleaned == "\u6f22" * 66
 
 
 def test_cover_suffix() -> None:
@@ -91,3 +168,21 @@ def test_missing_ffmpeg_explains_how_to_install(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(audio.shutil, "which", lambda name: None)
     with pytest.raises(AudioError, match="winget install ffmpeg"):
         audio.find_ffmpeg()
+
+
+def test_find_ffmpeg_windows_excludes_cwd_and_batch_wrappers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(audio.os, "name", "nt")
+    monkeypatch.delenv("NODEFAULTCURRENTDIRECTORYINEXEPATH", raising=False)
+    calls: list[str] = []
+
+    def which(name: str) -> str:
+        calls.append(name)
+        assert os.environ["NODEFAULTCURRENTDIRECTORYINEXEPATH"] == "1"
+        return r"C:\tools\ffmpeg.exe"
+
+    monkeypatch.setattr(audio.shutil, "which", which)
+
+    assert audio.find_ffmpeg() == r"C:\tools\ffmpeg.exe"
+    assert calls == ["ffmpeg.exe"]

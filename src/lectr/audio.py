@@ -1,8 +1,10 @@
 """Chapter WAV files, M4B part planning, and ffmpeg encoding."""
 
+import filecmp
 import os
 import re
 import shutil
+import tempfile
 import wave
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -46,16 +48,27 @@ class Tags:
 
 
 def write_wav(path: Path, samples: Audio, *, trailing_silence: float = 1.0) -> None:
-    """Write 16-bit mono PCM atomically: only a finished file gets the final name."""
+    """Write 16-bit mono PCM atomically and flush it before the final rename."""
     silence = np.zeros(int(SAMPLE_RATE * trailing_silence), dtype=np.float32)
     pcm = (np.concatenate([np.clip(samples, -1.0, 1.0), silence]) * 32767).astype("<i2")
-    partial = path.with_name(path.name + ".part")
-    with wave.open(str(partial), "wb") as out:
-        out.setnchannels(1)
-        out.setsampwidth(2)
-        out.setframerate(SAMPLE_RATE)
-        out.writeframes(pcm.tobytes())
-    os.replace(partial, path)
+    fd, partial_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".part", dir=path.parent)
+    partial = Path(partial_name)
+    try:
+        with os.fdopen(fd, "wb") as raw:
+            with wave.open(raw, "wb") as out:
+                out.setnchannels(1)
+                out.setsampwidth(2)
+                out.setframerate(SAMPLE_RATE)
+                out.writeframes(pcm.tobytes())
+            raw.flush()
+            os.fsync(raw.fileno())
+        try:
+            os.replace(partial, path)
+        except OSError:
+            if not path.exists() or not filecmp.cmp(partial, path, shallow=False):
+                raise
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def wav_seconds(path: Path) -> float:
@@ -81,10 +94,12 @@ def plan_parts(chapters: Sequence[ChapterAudio], max_hours: float) -> list[list[
 
 
 def escape_metadata(value: str) -> str:
+    value = value.replace("\x00", "").encode("utf-8", "ignore").decode("utf-8")
     value = " ".join(value.split())
     for special in "\\=;#":  # backslash first so later escapes are not doubled
         value = value.replace(special, "\\" + special)
-    return value
+    # ffmpeg treats a newline after any backslash, even an escaped one, as part of the value.
+    return value + " " if value.endswith("\\") else value
 
 
 def ffmetadata(tags: Tags, chapters: Sequence[ChapterAudio]) -> str:
@@ -112,7 +127,9 @@ def ffmetadata(tags: Tags, chapters: Sequence[ChapterAudio]) -> str:
 
 def sanitize_filename(name: str, max_length: int = 120) -> str:
     cleaned = _ILLEGAL_FILENAME.sub("_", " ".join(name.split()))[:max_length]
-    cleaned = cleaned.strip().rstrip(" .")
+    # Filesystems cap names at 255 bytes, and callers still append part numbers and suffixes.
+    cleaned = cleaned.encode("utf-8", "ignore")[:200].decode("utf-8", "ignore")
+    cleaned = cleaned.strip(" .")
     if not cleaned:
         return "untitled"
     if cleaned.split(".")[0].upper() in _RESERVED_NAMES:
@@ -135,7 +152,9 @@ def m4b_paths(base: Path, count: int) -> list[Path]:
 
 
 def find_ffmpeg() -> str:
-    executable = shutil.which("ffmpeg")
+    if os.name == "nt":
+        os.environ["NODEFAULTCURRENTDIRECTORYINEXEPATH"] = "1"
+    executable = shutil.which("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
     if executable is None:
         raise AudioError(FFMPEG_HINT)
     return executable

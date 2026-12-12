@@ -37,6 +37,24 @@ PR #61 review identified four configuration failure modes. The maintainer select
 - Spec: docs/specs/2026-09-26-lectr-design.md section 3
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
 
+## [2026-12-12 14:50] Commit Summary
+
+**Change Type:** Fix
+**Scope:** audio
+
+**Summary:**
+Hardened WAV writes with unique temporary files, fsync-before-rename durability, and byte-identical race recovery; sanitized metadata NULs, surrogates, and trailing backslashes; capped UTF-8 filename bytes and stripped leading dots; and restricted Windows ffmpeg discovery to an `.exe` outside the current directory.
+
+**Rationale:**
+Chapter output must remain atomic and durable across concurrent conversions and crashes, metadata must survive ffmpeg's parser, generated filenames must work across supported filesystems, and Windows lookup must not execute current-directory binaries or batch wrappers.
+
+**Bug Fix Context:**
+PR #59 review identified eight audio failure modes, including two Windows security paths. Added eight focused regressions and observed each fail before its fix, including synchronized concurrent writers and deterministic rename-race coverage. All 70 tests, the 98.12% coverage result, Ruff, formatting, and strict mypy passed afterward; real Windows process execution and power-loss behavior were not simulated.
+
+**References:**
+- PR: GH-59
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 10)
+
 ## [2026-12-12 15:13] Commit Summary
 
 **Change Type:** Fix
