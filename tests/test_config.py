@@ -77,6 +77,7 @@ def test_wizard_style_strings_are_parsed() -> None:
     assert validate("format", " MP3 ") == "mp3"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows does not reject unknown ~user paths")
 def test_unknown_home_user_is_a_config_error() -> None:
     with pytest.raises(ConfigError, match="Invalid output_dir"):
         validate("output_dir", "~lectr_no_such_user_7f3c91/Books")

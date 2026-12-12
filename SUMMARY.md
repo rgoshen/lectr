@@ -1,5 +1,23 @@
 # Summary
 
+## [2026-12-12 14:59] Commit Summary
+
+**Change Type:** Tests
+**Scope:** config
+
+**Summary:**
+Scoped the unknown `~user` expansion regression to POSIX platforms.
+
+**Rationale:**
+Windows does not raise `RuntimeError` for the tested unknown-user form, while the review-reported crash occurs on macOS and Linux. The production `RuntimeError` conversion remains cross-platform; only the platform-specific fixture changed.
+
+**Bug Fix Context:**
+PR #61 Windows CI failed because the new regression expected an exception that Windows `Path.expanduser` does not raise. All 73 tests, the 94.33% coverage result, Ruff, formatting, and strict mypy passed locally after the fixture correction.
+
+**References:**
+- PR: GH-61
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 8)
+
 ## [2026-12-12 14:57] Commit Summary
 
 **Change Type:** Fix
