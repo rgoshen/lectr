@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-12 12:35] Commit Summary
+
+**Change Type:** Feature
+**Scope:** tts
+
+**Summary:**
+Verified model download (hash-pinned, atomic rename), English voice list, Kokoro wrapper with en-us/en-gb accent.
+
+**Rationale:**
+Never load unverified weights; lazy import keeps non-convert commands fast.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
+
 ## [2026-12-12 12:11] Commit Summary
 
 **Change Type:** Chore
