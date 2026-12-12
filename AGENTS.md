@@ -15,7 +15,8 @@ lectr/
 ├── docs/specs/      # binding designs; newer doc amends older on conflict
 ├── docs/plans/      # executable checkbox-task plans (exact code, gates)
 ├── docs/adr/        # architecture decision records (ADR-NNN-slug.md)
-├── .claude/skills/  # story + wave: the v1 agent implementation workflow
+├── .claude/skills/  # story + wave: canonical v1 agent implementation workflow
+├── .kimi-code/skills/ # Kimi Code adapters: /skill:story and /skill:wave
 ├── .github/         # workflows (ci.yml), rulesets JSON, dependabot, issue/PR templates
 ├── SUMMARY.md       # rationale log, newest first; prepend entry before every commit
 └── README.md / CONTRIBUTING.md / CLAUDE.md / AGENTS.md / LICENSE.md
@@ -31,6 +32,7 @@ lectr/
 | Repo guardrails plan | `docs/plans/2026-10-02-repo-guardrails.md` | Rulesets + hygiene files; executed via PR #6 |
 | Implement one v1 story | `.claude/skills/story/SKILL.md` | One GitHub Project 5 issue → green PR into `develop` |
 | Run parallel stories | `.claude/skills/wave/SKILL.md` | One subagent per ready story; merge PRs one at a time |
+| Use story / wave in Kimi Code | `.kimi-code/skills/` | Thin adapters; invoke `/skill:story <issue>` or `/skill:wave <n>` |
 | Why any change was made | `SUMMARY.md` | Rationale log; the commit discipline lives here |
 | Apply / re-apply repo settings | `CONTRIBUTING.md` "Repository settings" | `gh api` ruleset commands; maintainer approval required |
 | ADRs | `docs/adr/` | Referenced by README/AGENTS; not yet created |
@@ -72,7 +74,7 @@ Stage flow: `readers/` → `Book(...)` → `pipeline.py`+`tts.py` (one WAV per c
 
 ## UNIQUE STYLES
 
-- Plans are executed task-by-task via `/story <issue>` (one story → green PR) or `/wave <n>` (parallel Sonnet subagents, one per ready story). Story worktrees live under `lectr-worktrees/` next to the main checkout, branched from `origin/develop`, one `feature/<short-kebab-description>` branch and one small PR per story. Never rename or retarget a branch that has an open PR (renaming closes it and it cannot be reopened).
+- Plans are executed task-by-task with the canonical `.claude/skills/` workflows: Claude Code uses `/story <issue>` and `/wave <n>`; Kimi Code uses `/skill:story <issue>` and `/skill:wave <n>` through the thin `.kimi-code/skills/` adapters. Waves run one subagent per ready story. Story worktrees live under `lectr-worktrees/` next to the main checkout, branched from `origin/develop`, one `feature/<short-kebab-description>` branch and one small PR per story. Never rename or retarget a branch that has an open PR (renaming closes it and it cannot be reopened).
 - Gate fails mid-plan: fix the smallest thing and note it in `SUMMARY.md` — never redesign.
 - Branch/tag rules live in `.github/rulesets/*.json` so settings are reviewable and re-appliable via `gh api`; they are already applied live (PR + merge-commit enforced on `main`/`develop`; `v*` tags immutable). The single required CI check is `ci-gate`, enforced on `main` and `develop` since 2026-12-10. Required approving reviews: 0 (sole maintainer cannot self-approve).
 - Dependabot targets `develop` (security-update PRs may still target `main` — retarget by hand).

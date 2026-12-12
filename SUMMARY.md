@@ -1,5 +1,20 @@
 # Summary
 
+## [2026-12-12 12:11] Commit Summary
+
+**Change Type:** Chore
+**Scope:** Kimi Code project skills, AGENTS.md, TODO.md
+
+**Summary:**
+Added manual `/skill:story <issue>` and `/skill:wave <n>` adapters under `.kimi-code/skills/`. Both point to the canonical `.claude/skills/` workflows, preserving every blocker, worktree, branch, PR, CI, and reporting rule. The wave adapter maps Claude's `general-purpose` Sonnet agents to Kimi `coder` agents with the host's default model. AGENTS.md now records both invocation styles.
+
+**Rationale:**
+Kimi Code does not scan `.claude/skills/`; its documented project-skill location is `.kimi-code/skills/`. Thin adapters make the workflows discoverable without creating a second copy that could drift. Manual flow skills match the existing user-invoked Claude skills, and Kimi's catalog reload confirmed the new project root.
+
+**References:**
+- TODO.md: add Kimi Code adapters for story and wave skills
+- Docs: https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills.html
+
 ## [2026-12-10 20:37] Commit Summary
 
 **Change Type:** Docs

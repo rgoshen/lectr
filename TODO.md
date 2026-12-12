@@ -1,5 +1,26 @@
 # TODO
 
+## [2026-12-12] Chore: add Kimi Code adapters for story and wave skills
+
+**Objective:**
+Register the existing story and wave workflows as native Kimi Code project skills without
+copying their branch, PR, CI, or reporting rules.
+
+**Approach:**
+1. Add manual flow skills under `.kimi-code/skills/story/` and `.kimi-code/skills/wave/`.
+2. Point both adapters at the canonical `.claude/skills/` workflows.
+3. Translate Claude's agent type and model selection to Kimi's `coder` agent, document the
+   `/skill:story` and `/skill:wave` commands, and leave the canonical workflows unchanged.
+
+**Tests:**
+Confirm that Kimi reloads the project skill catalog with `.kimi-code/skills` as a root, validate
+both SKILL.md files and their arguments, and run the four standard repository gates.
+
+**Risks & Tradeoffs:**
+The adapters depend on the canonical files remaining in `.claude/skills/`; that is intentional
+so workflow changes still have one source of truth. Kimi uses its default coder model rather
+than Claude's Sonnet selection.
+
 ## [2026-12-10] Feature: hash-pin `pip-audit` and `zizmor` through a `ci` dependency group (issue #38)
 
 **Objective:**
