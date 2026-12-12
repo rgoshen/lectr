@@ -33,6 +33,21 @@ Never load unverified weights; lazy import keeps non-convert commands fast.
 - TODO.md: lectr v1
 - Plan: docs/plans/2026-09-26-lectr-v1.md (Task 7)
 
+## [2026-12-12 12:35] Commit Summary
+
+**Change Type:** Feature
+**Scope:** book model, readers/text
+
+**Summary:**
+`Book`/`Chapter` and shared text cleanup + HTML extraction.
+
+**Rationale:**
+stdlib `html.parser` avoids an AGPL EPUB dependency and tolerates malformed XHTML.
+
+**References:**
+- TODO.md: lectr v1
+- Plan: docs/plans/2026-09-26-lectr-v1.md (Task 2)
+
 ## [2026-12-12 12:11] Commit Summary
 
 **Change Type:** Chore
